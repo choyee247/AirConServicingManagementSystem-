@@ -32,6 +32,8 @@ public partial class ServiceRecordUnit
     [Column(TypeName = "datetime")]
     public DateTime? CreatedAt { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("AirConUnitId")]
     [InverseProperty("ServiceRecordUnits")]
     public virtual AirConUnit AirConUnit { get; set; } = null!;

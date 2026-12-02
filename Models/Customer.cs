@@ -33,6 +33,8 @@ public partial class Customer
 
     public int? TechnicianId { get; set; }
 
+    public int? ShopId { get; set; }
+
     [InverseProperty("Customer")]
     public virtual ICollection<AirConUnit> AirConUnits { get; set; } = new List<AirConUnit>();
 

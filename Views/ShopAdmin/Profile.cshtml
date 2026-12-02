@@ -1,0 +1,33 @@
+﻿@model AirConServicingManagementSystem.Models.User
+@{
+    ViewData["Title"] = "Profile";
+    Layout = "~/Views/Shared/_ShopAdminLayout.cshtml";
+}
+
+<div class="sa-card" style="max-width:600px; margin:0 auto;">
+    <div class="sa-title"><i class="fas fa-user-circle"></i> My Profile</div>
+    <table style="width:100%; font-size:.9rem;">
+        <tr><td style="padding:.6rem 0; width:130px; color:#5f7a88;"><b>Username</b></td><td>@Model.Username</td></tr>
+        <tr><td style="padding:.6rem 0; color:#5f7a88;"><b>Role</b></td><td><span class="sa-badge sa-badge-primary">@Model.Role</span></td></tr>
+        <tr><td style="padding:.6rem 0; color:#5f7a88;"><b>Shop</b></td><td>@Model.Shop?.ShopName</td></tr>
+        <tr>
+            <td style="padding:.6rem 0; color:#5f7a88;"><b>Status</b></td>
+            <td>
+                @if (Model.IsActive == true)
+                {
+                    <span class="sa-badge sa-badge-success">Active</span>
+                }
+                else
+                {
+
+                    <span class="sa-badge sa-badge-danger">Inactive</span>
+                }
+            </td>
+        </tr>
+        <tr><td style="padding:.6rem 0; color:#5f7a88;"><b>Created</b></td><td>@Model.CreatedAt?.ToString("dd MMM yyyy")</td></tr>
+        <tr><td style="padding:.6rem 0; color:#5f7a88;"><b>Last Reset</b></td><td>@(Model.PasswordResetAt?.ToString("dd MMM yyyy") ?? "—")</td></tr>
+    </table>
+    <div style="margin-top:1rem;">
+        <a asp-action="ChangePassword" class="sa-btn"><i class="fas fa-key"></i> Change Password</a>
+    </div>
+</div>

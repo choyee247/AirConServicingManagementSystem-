@@ -32,6 +32,8 @@ public partial class ServicePhoto
     [StringLength(500)]
     public string? Description { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("AirConUnitId")]
     [InverseProperty("ServicePhotos")]
     public virtual AirConUnit? AirConUnit { get; set; }

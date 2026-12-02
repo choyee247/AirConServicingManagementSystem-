@@ -1,0 +1,28 @@
+﻿@model AirConServicingManagementSystem.Models.AirConBrand
+
+<div class="modal fade" id="createBrandModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow" style="border-radius:12px;">
+            <form asp-controller="AirConBrand" asp-action="CreateBrand" method="post" id="createBrandForm">
+                @Html.AntiForgeryToken()
+                <div class="modal-header border-0 py-2" style="background:#eafaf1; border-radius:12px 12px 0 0;">
+                    <h6 class="modal-title mb-0" style="color:#1e8449; font-size:.82rem;">
+                        <i class="fas fa-tag me-1"></i>Add New Brand
+                    </h6>
+                    <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body py-2">
+                    <label class="form-label small fw-semibold mb-1" style="font-size:.72rem;">Brand Name</label>
+                    <input asp-for="BrandName" class="form-control form-control-sm" placeholder="Enter brand name" required />
+                    <span asp-validation-for="BrandName" class="text-danger small"></span>
+                </div>
+                <div class="modal-footer border-0 py-2 justify-content-center">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" style="font-size:.7rem;" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm" style="background:#27ae60; color:#fff; font-size:.7rem;">
+                        <i class="fas fa-check me-1"></i>Save Brand
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

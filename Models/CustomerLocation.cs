@@ -29,6 +29,8 @@ public partial class CustomerLocation
 
     public int? TownshipPkid { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("CustomerId")]
     [InverseProperty("CustomerLocations")]
     public virtual Customer Customer { get; set; } = null!;

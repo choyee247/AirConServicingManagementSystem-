@@ -53,6 +53,8 @@ public partial class ServiceRequest
 
     public int? AppointmentId { get; set; }
 
+    public int? ShopId { get; set; }
+
     [InverseProperty("Service")]
     public virtual ICollection<AirConUnit> AirConUnits { get; set; } = new List<AirConUnit>();
 

@@ -37,21 +37,16 @@ namespace AirConServicingManagementSystem.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateModel([Bind("BrandId,ModelName,Hp")] AirConModel model)
+        public async Task<IActionResult> CreateModel([Bind("BrandId,ModelName")] AirConModel model)
         {
-            if (!ModelState.IsValid)
-            {
-                model.IsDeleted = false; // Add default
-                _context.Add(model);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Models));
-            }
+            if (model.BrandId == 0 || string.IsNullOrWhiteSpace(model.ModelName))
+                return Json(new { success = false, message = "Brand and Model name are required." });
 
-            ViewBag.Brands = await _context.AirConBrands
-                .Where(b => b.IsDeleted != true)
-                .ToListAsync();
+            model.IsDeleted = false;
+            _context.Add(model);
+            await _context.SaveChangesAsync();
 
-            return View(model);
+            return Json(new { success = true, id = model.Id, name = model.ModelName, brandId = model.BrandId });
         }
 
 

@@ -1,0 +1,56 @@
+﻿@{
+    ViewData["Title"] = "Service Records";
+    Layout = "~/Views/Shared/_ShopAdminLayout.cshtml";
+    var records = Model as List<AirConServicingManagementSystem.Models.ServiceRecord> ?? new();
+    DateTime? from = ViewBag.From;
+    DateTime? to = ViewBag.To;
+}
+
+<div class="sa-card">
+    <div class="sa-title"><i class="fas fa-file-lines"></i> Service Records (@records.Count)</div>
+    <form method="get" class="sa-filter" style="grid-template-columns:1fr 1fr auto;">
+        <div>
+            <label class="sa-label">From</label>
+            <input name="from" type="date" value="@(from?.ToString("yyyy-MM-dd"))" class="sa-input" />
+        </div>
+        <div>
+            <label class="sa-label">To</label>
+            <input name="to" type="date" value="@(to?.ToString("yyyy-MM-dd"))" class="sa-input" />
+        </div>
+        <div style="display:flex; gap:.5rem;">
+            <button class="sa-btn"><i class="fas fa-filter"></i> Filter</button>
+            <a asp-action="ServiceRecords" class="sa-btn sa-btn-outline">Clear</a>
+        </div>
+    </form>
+</div>
+
+<div class="sa-card">
+    <div class="sa-table-wrap">
+        <table class="sa-table">
+            <thead>
+                <tr><th>#</th><th>Customer</th><th>Technician</th><th>Date</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                @if (records.Any())
+                {
+                    foreach (var s in records)
+                    {
+                        <tr>
+                            <td><strong>#SR-@s.Id</strong></td>
+                            <td>@s.Customer?.Name</td>
+                            <td>@(s.Technician?.Name ?? "—")</td>
+                            <td>@s.ServiceDate?.ToString("dd MMM yyyy")</td>
+                            <td>
+                                <span class="sa-badge sa-badge-primary">@s.Status</span>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="5" class="sa-empty">No records</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

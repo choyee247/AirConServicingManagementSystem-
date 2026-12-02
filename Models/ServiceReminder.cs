@@ -33,6 +33,8 @@ public partial class ServiceReminder
 
     public int? ServiceRequestId { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("AirConUnitId")]
     [InverseProperty("ServiceReminders")]
     public virtual AirConUnit AirConUnit { get; set; } = null!;

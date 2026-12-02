@@ -14,96 +14,27 @@ namespace AirConServicingManagementSystem.Controllers
             _context = context;
         }
 
-        public async Task<IActionResult> Index(
-    string search,
-    int? stateId,
-    int? townshipId,
-    DateTime? filterDate)
+        public async Task<IActionResult> Index(string? search)
         {
+            bool isShopAdmin = HttpContext.Session.GetString("UserRole") == "ShopAdmin";
+            bool isGroupTech = HttpContext.Session.GetString("UserRole") == "TechnicianGroupAccount";
+            if (!isShopAdmin && !isGroupTech) return RedirectToAction("Login", "Login");
 
-            var technicianId = HttpContext.Session.GetInt32("TechnicianId");
+            int shopId = HttpContext.Session.GetInt32("ShopId") ?? 0;
 
-            if (technicianId == null)
-            {
-                return Unauthorized();
-            }
-
-            ViewBag.States = await _context.TbStateDivisions
-                .Select(x => new
-                {
-                    x.StateDivisionPkid,
-                    x.StateDivision,
-                    x.StateDivisionEn
-                })
-                .OrderBy(x => x.StateDivisionEn)
-                .ToListAsync();
-
-            var customers = _context.Customers
-
-                .Include(x => x.CustomerLocations)
-                    .ThenInclude(x => x.StateDivisionPk)
-
-                .Include(x => x.CustomerLocations)
-                    .ThenInclude(x => x.TownshipPk)
-
-                .Where(x =>
-                    x.IsDeleted != true &&
-
-                   x.TechnicianId == technicianId
-                )
-
-                .AsQueryable();
+            var q = _context.Customers
+                .Include(x => x.CustomerLocations).ThenInclude(x => x.StateDivisionPk)
+                .Include(x => x.CustomerLocations).ThenInclude(x => x.TownshipPk)
+                .Where(x => x.IsDeleted != true && x.ShopId == shopId);
 
             if (!string.IsNullOrWhiteSpace(search))
             {
                 search = search.Trim();
-
-                customers = customers.Where(c =>
-                    c.Name.Contains(search) ||
-                    c.Phone.Contains(search) ||
-                    c.Address.Contains(search) ||
-
-                    c.CustomerLocations.Any(l =>
-                        l.StateDivisionPk.StateDivisionEn.Contains(search) ||
-                        l.TownshipPk.TownshipEn.Contains(search)
-                    )
-                );
+                q = q.Where(c => c.Name.Contains(search) || c.Phone.Contains(search) ||
+                                 (c.Address != null && c.Address.Contains(search)));
             }
 
-            if (stateId.HasValue)
-            {
-                customers = customers.Where(c =>
-                    c.CustomerLocations.Any(l =>
-                        l.StateDivisionPkid == stateId.Value
-                    )
-                );
-            }
-
-            if (townshipId.HasValue)
-            {
-                customers = customers.Where(c =>
-                    c.CustomerLocations.Any(l =>
-                        l.TownshipPkid == townshipId.Value
-                    )
-                );
-            }
-
-            if (filterDate.HasValue)
-            {
-                var date = filterDate.Value.Date;
-                var nextDate = date.AddDays(1);
-
-                customers = customers.Where(c =>
-                    c.CreatedAt >= date &&
-                    c.CreatedAt < nextDate
-                );
-            }
-
-            var result = await customers
-                .OrderByDescending(x => x.Id)
-                .ToListAsync();
-
-            return View(result);
+            return View(await q.OrderByDescending(x => x.Id).ToListAsync());
         }
         public async Task<IActionResult> Details(int? id)
         {

@@ -31,6 +31,8 @@ public partial class CustomerFeedback
 
     public bool IsDeleted { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("CustomerId")]
     [InverseProperty("CustomerFeedbacks")]
     public virtual Customer Customer { get; set; } = null!;

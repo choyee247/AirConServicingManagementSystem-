@@ -1,989 +1,484 @@
-﻿@model IEnumerable<Appointment>
-
-@{
-    ViewData["Title"] = "Appointments";
+﻿@{
+    ViewData["Title"] = "My Jobs";
     Layout = "~/Views/Shared/_TechnicianLayout.cshtml";
+    var list = Model as List<AirConServicingManagementSystem.Models.Appointment> ?? new();
+    var members = ViewBag.Members as List<AirConServicingManagementSystem.Models.Technician> ?? new();
+    var today = DateTime.Today;
+    var yesterday = today.AddDays(-1);
+    var tomorrow = today.AddDays(1);
+
+    var paymentMap = ViewBag.PaymentMap as Dictionary<int, int> ?? new Dictionary<int, int>();
+
+    bool IsOpen(AirConServicingManagementSystem.Models.Appointment a)
+    {
+        if (a.Status != "Assigned" && a.Status != "In Progress" && a.Status != "Completed")
+            return false;
+        if (a.Status == "Completed")
+        {
+            var svc = a.ServiceRequests?.FirstOrDefault();
+            return svc != null && svc.PaymentStatus != "Paid";
+        }
+        return true;
+    }
+
+    var todayJobs = list
+        .Where(a => a.ScheduledDate.Date == today || (a.ScheduledDate.Date < today && IsOpen(a)))
+        .OrderBy(a => a.ScheduledDate)
+        .ToList();
+
+    var tomorrowJobs = list.Where(a => a.ScheduledDate.Date == tomorrow).OrderBy(a => a.ScheduledDate).ToList();
+    var yesterdayJobs = list.Where(a => a.ScheduledDate.Date == yesterday && !todayJobs.Contains(a)).OrderBy(a => a.ScheduledDate).ToList();
 }
-
 <style>
-    :root {
-        --primary-color: #2c8c99;
-        --primary-dark: #1a6b77;
-        --primary-light: #4ca6b3;
-        --primary-soft: rgba(44, 140, 153, 0.08);
-        --primary-opacity-10: rgba(44, 140, 153, 0.10);
-        --font-base: 18px;
+    .mj-wrap {
+        font-size: .78rem;
     }
 
-    /* ----- Base ----- */
-    body {
-        font-size: var(--font-base);
+    .mj-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: .6rem;
     }
 
-    .container {
-        padding: 16px 14px !important;
-        max-width: 100% !important;
+        .mj-head h6 {
+            margin: 0;
+            font-size: .9rem;
+            font-weight: 700;
+            color: #1a6b77;
+        }
+
+        .mj-head .badge {
+            background: #e0f2f4;
+            color: #1a6b77;
+            font-size: .7rem;
+            padding: .3rem .6rem;
+        }
+
+    .mj-section-title {
+        display: flex;
+        align-items: center;
+        gap: .35rem;
+        font-weight: 700;
+        font-size: .78rem;
+        margin: .8rem 0 .4rem;
     }
 
-    /* ----- Card ----- */
-    .appointment-card {
-        border-radius: 24px !important;
-        border: 1px solid rgba(44, 140, 153, 0.06) !important;
-        box-shadow: 0 4px 24px rgba(44, 140, 153, 0.08) !important;
+        .mj-section-title .badge {
+            font-size: .65rem;
+            padding: .15rem .45rem;
+        }
+
+    .mj-card {
+        border-radius: 10px;
+        border-left: 3px solid;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0,0,0,.05);
+        padding: .55rem .65rem;
+        height: 100%;
+    }
+
+        .mj-card .phone {
+            font-weight: 700;
+            font-size: .82rem;
+            color: #1c1e21;
+        }
+
+        .mj-card .addr {
+            font-size: .7rem;
+            color: #6b7c85;
+            margin-top: .15rem;
+            line-height: 1.3;
+        }
+
+        .mj-card .row2 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: .45rem;
+            padding-top: .4rem;
+            border-top: 1px solid #eef2f4;
+            gap: .3rem;
+        }
+
+        .mj-card .time {
+            font-size: .68rem;
+            color: #6b7c85;
+        }
+
+        .mj-card .actions {
+            display: flex;
+            gap: .25rem;
+        }
+
+            .mj-card .actions .btn, .mj-card .actions .badge {
+                font-size: .65rem;
+                padding: .2rem .45rem;
+            }
+
+    .mj-card-wrap.is-declined .mj-card {
+        opacity: .45;
+        filter: grayscale(100%);
+        pointer-events: none;
+    }
+
+    .mj-list {
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0,0,0,.04);
         overflow: hidden;
     }
 
-        .appointment-card .card-header {
-            background: white !important;
-            border-bottom: 1px solid rgba(44, 140, 153, 0.06) !important;
-            padding: 1.2rem 1.5rem !important;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-        }
-
-            .appointment-card .card-header h3 {
-                color: var(--primary-color);
-                font-weight: 700;
-                font-size: 2rem;
-                margin-bottom: 0.2rem;
-            }
-
-                .appointment-card .card-header h3 i {
-                    font-size: 1.8rem;
-                    margin-right: 0.5rem;
-                }
-
-            .appointment-card .card-header p {
-                color: #6c757d;
-                font-size: 1.05rem;
-                margin-bottom: 0;
-            }
-
-            .appointment-card .card-header .header-badge {
-                background: var(--primary-opacity-10);
-                color: var(--primary-color);
-                padding: 0.3rem 1.2rem;
-                border-radius: 60px;
-                font-weight: 600;
-                font-size: 0.95rem;
-            }
-
-    .btn-primary-teal {
-        background: var(--primary-color);
-        color: white;
-        border: none;
-        padding: 0.6rem 1.6rem;
-        border-radius: 60px;
-        font-weight: 600;
-        font-size: 1rem;
-        transition: 0.2s;
-        white-space: nowrap;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.6rem;
-        text-decoration: none;
-    }
-
-        .btn-primary-teal:hover {
-            background: var(--primary-dark);
-            color: white;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(44, 140, 153, 0.3);
-        }
-
-    /* ----- Table ----- */
-    .table-responsive {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        padding: 0;
-    }
-
-    .table-custom {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 1rem;
-        min-width: 750px;
-        margin-bottom: 0;
-    }
-
-        .table-custom thead th {
-            background: var(--primary-opacity-10);
-            color: var(--primary-color);
-            font-weight: 700;
-            font-size: 0.9rem;
-            padding: 1rem 1rem;
-            border-bottom: 2px solid rgba(44, 140, 153, 0.08);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            white-space: nowrap;
-        }
-
-        .table-custom tbody td {
-            padding: 0.9rem 1rem;
-            vertical-align: middle;
-            border-bottom: 1px solid rgba(44, 140, 153, 0.06);
-            font-size: 0.95rem;
-        }
-
-        .table-custom tbody tr:hover {
-            background: var(--primary-opacity-10);
-            transition: background 0.2s;
-        }
-
-        .table-custom tbody .customer-name {
-            font-weight: 600;
-            font-size: 1rem;
-            color: #1e293b;
-        }
-
-        .table-custom tbody .customer-phone {
-            font-size: 0.9rem;
-            color: #5f7a88;
-        }
-
-        .table-custom tbody .tech-name {
-            font-weight: 600;
-            color: #28a745;
-            font-size: 0.95rem;
-        }
-
-        .table-custom tbody .tech-unassigned {
-            color: #6c757d;
-            font-size: 0.9rem;
-        }
-
-        .table-custom tbody .appointment-date {
-            font-weight: 600;
-            font-size: 0.95rem;
-        }
-
-        .table-custom tbody .appointment-time {
-            font-size: 0.85rem;
-            color: #6c757d;
-        }
-
-        .table-custom tbody .appointment-location {
-            font-size: 0.9rem;
-        }
-
-    /* ----- Badges ----- */
-    .badge-status {
-        padding: 0.3rem 1rem;
-        border-radius: 40px;
-        font-size: 0.8rem;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        white-space: nowrap;
-    }
-
-    .badge-pending {
-        background: #fef3d7;
-        color: #8a6d0b;
-    }
-
-    .badge-assigned {
-        background: #d7eef3;
-        color: #0e5a66;
-    }
-
-    .badge-progress {
-        background: #cce5ff;
-        color: #004085;
-    }
-
-    .badge-completed {
-        background: #d4edda;
-        color: #0f6b3a;
-    }
-
-    .badge-other {
-        background: #e9ecef;
-        color: #495057;
-    }
-
-    /* ----- Buttons in Table ----- */
-    .table-custom .btn-group-actions {
+    .mj-item {
         display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
-    }
-
-    .table-custom .btn-sm-custom {
-        padding: 0.35rem 0.9rem;
-        font-size: 0.8rem;
-        border-radius: 8px;
-        border: none;
-        font-weight: 600;
-        transition: 0.2s;
-        text-decoration: none;
-        display: inline-flex;
+        justify-content: space-between;
         align-items: center;
-        gap: 0.4rem;
-        white-space: nowrap;
+        gap: .5rem;
+        padding: .45rem .65rem;
+        border-bottom: 1px solid #f2f5f7;
+        font-size: .72rem;
     }
 
-        .table-custom .btn-sm-custom:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        .mj-item:last-child {
+            border-bottom: none;
         }
 
-    .btn-reappointment {
-        background: var(--primary-color);
-        color: white;
-    }
-
-        .btn-reappointment:hover {
-            background: var(--primary-dark);
-            color: white;
+        .mj-item .l {
+            min-width: 0;
         }
 
-    .btn-start-service {
-        background: #28a745;
-        color: white;
-    }
-
-        .btn-start-service:hover {
-            background: #1e7e34;
-            color: white;
-        }
-
-    .btn-view-service {
-        background: #ffc107;
-        color: #1e2a32;
-    }
-
-        .btn-view-service:hover {
-            background: #e0a800;
-            color: #1e2a32;
-        }
-
-    /* ----- Mobile Card View ----- */
-    .mobile-appointment-card {
-        background: white;
-        border-radius: 18px;
-        padding: 1rem 0.9rem;
-        margin-bottom: 0.8rem;
-        border: 1px solid rgba(44, 140, 153, 0.06);
-        box-shadow: 0 2px 12px rgba(44, 140, 153, 0.04);
-        transition: 0.2s;
-    }
-
-        .mobile-appointment-card:hover {
-            box-shadow: 0 4px 20px rgba(44, 140, 153, 0.08);
-        }
-
-        .mobile-appointment-card .mobile-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0.3rem 0;
-            flex-wrap: wrap;
-            gap: 0.3rem;
-        }
-
-        .mobile-appointment-card .mobile-label {
-            font-size: 0.75rem;
-            font-weight: 700;
-            color: #5f7a88;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            min-width: 75px;
-        }
-
-        .mobile-appointment-card .mobile-value {
-            font-size: 0.95rem;
-            color: #1e293b;
-            font-weight: 500;
-            word-break: break-word;
-        }
-
-            .mobile-appointment-card .mobile-value .customer-name {
-                font-weight: 700;
-                font-size: 1rem;
-            }
-
-        .mobile-appointment-card .mobile-actions {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-            margin-top: 0.5rem;
-            padding-top: 0.5rem;
-            border-top: 1px solid rgba(44, 140, 153, 0.06);
-        }
-
-        .mobile-appointment-card .btn-sm-mobile {
-            padding: 0.3rem 0.7rem;
-            font-size: 0.75rem;
-            border-radius: 6px;
-            border: none;
+        .mj-item .phone {
             font-weight: 600;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.3rem;
+            font-size: .75rem;
+            color: #1c1e21;
+        }
+
+        .mj-item .addr {
+            font-size: .66rem;
+            color: #6b7c85;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 220px;
+        }
+
+        .mj-item .time {
+            font-size: .66rem;
+            color: #6b7c85;
             white-space: nowrap;
         }
 
-            .mobile-appointment-card .btn-sm-mobile:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-            }
-
-    /* ----- Empty State ----- */
-    .empty-state {
+    .mj-empty {
+        padding: .6rem .65rem;
         text-align: center;
-        padding: 3.5rem 1rem;
+        font-size: .7rem;
+        color: #95a5a6;
     }
 
-        .empty-state i {
-            font-size: 4.5rem;
-            color: var(--primary-color);
-            opacity: 0.2;
-        }
-
-        .empty-state h4 {
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: var(--primary-color);
-            margin-top: 1rem;
-        }
-
-        .empty-state p {
-            font-size: 1.05rem;
-            color: #6c757d;
-            margin-bottom: 1.5rem;
-        }
-
-    /* ----- Responsive ----- */
-    @@media (max-width: 992px) {
-        .container {
-            padding: 12px 10px !important;
-        }
-
-        .appointment-card .card-header h3 {
-            font-size: 1.6rem;
-        }
-
-        .appointment-card .card-header p {
-            font-size: 0.95rem;
-        }
-
-        .btn-primary-teal {
-            font-size: 0.9rem;
-            padding: 0.5rem 1.2rem;
-        }
-
-        .table-custom {
-            font-size: 0.9rem;
-            min-width: 650px;
-        }
-
-            .table-custom thead th {
-                font-size: 0.8rem;
-                padding: 0.8rem 0.8rem;
-            }
-
-            .table-custom tbody td {
-                padding: 0.7rem 0.8rem;
-                font-size: 0.85rem;
-            }
-
-            .table-custom .btn-sm-custom {
-                font-size: 0.7rem;
-                padding: 0.25rem 0.7rem;
-            }
+    .assign-members {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .35rem;
+        justify-content: center;
     }
 
-    @@media (max-width: 768px) {
-        body {
-            font-size: 17px;
-        }
-
-        .container {
-            padding: 10px 6px !important;
-        }
-
-        .appointment-card {
-            border-radius: 18px !important;
-        }
-
-            .appointment-card .card-header {
-                padding: 0.9rem 1rem !important;
-                flex-direction: column;
-                align-items: flex-start;
-            }
-
-                .appointment-card .card-header h3 {
-                    font-size: 1.3rem;
-                }
-
-                    .appointment-card .card-header h3 i {
-                        font-size: 1.2rem;
-                    }
-
-                .appointment-card .card-header p {
-                    font-size: 0.85rem;
-                }
-
-                .appointment-card .card-header .header-badge {
-                    font-size: 0.8rem;
-                    padding: 0.2rem 1rem;
-                }
-
-        .btn-primary-teal {
-            font-size: 0.85rem;
-            padding: 0.4rem 1rem;
-        }
-        /* Hide desktop table on mobile */
-        .desktop-table {
-            display: none !important;
-        }
-        /* Show mobile cards */
-        .mobile-view {
-            display: block !important;
-        }
+    .assign-member {
+        cursor: pointer;
+        margin: 0;
     }
 
-    @@media (min-width: 769px) {
-        .mobile-view {
-            display: none !important;
+        .assign-member input[type="checkbox"] {
+            display: none;
         }
 
-        .desktop-table {
-            display: block !important;
-        }
+    .am-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: .2rem;
+        padding: .35rem .5rem;
+        min-width: 58px;
+        border: 2px solid #e4e6eb;
+        border-radius: 9px;
+        transition: .2s;
+        background: #fff;
     }
 
-    @@media (max-width: 480px) {
-        body {
-            font-size: 16px;
-        }
-
-        .container {
-            padding: 6px 3px !important;
-        }
-
-        .appointment-card .card-header {
-            padding: 0.6rem 0.7rem !important;
-        }
-
-            .appointment-card .card-header h3 {
-                font-size: 1.1rem;
-            }
-
-                .appointment-card .card-header h3 i {
-                    font-size: 1rem;
-                }
-
-            .appointment-card .card-header p {
-                font-size: 0.75rem;
-            }
-
-            .appointment-card .card-header .header-badge {
-                font-size: 0.7rem;
-                padding: 0.15rem 0.8rem;
-            }
-
-        .btn-primary-teal {
-            font-size: 0.75rem;
-            padding: 0.3rem 0.8rem;
-            gap: 0.3rem;
-        }
-
-        .mobile-appointment-card {
-            padding: 0.6rem 0.5rem;
-            border-radius: 14px;
-        }
-
-            .mobile-appointment-card .mobile-label {
-                font-size: 0.6rem;
-                min-width: 60px;
-            }
-
-            .mobile-appointment-card .mobile-value {
-                font-size: 0.8rem;
-            }
-
-                .mobile-appointment-card .mobile-value .customer-name {
-                    font-size: 0.85rem;
-                }
-
-            .mobile-appointment-card .btn-sm-mobile {
-                font-size: 0.6rem;
-                padding: 0.15rem 0.5rem;
-            }
-
-        .empty-state i {
-            font-size: 3.5rem;
-        }
-
-        .empty-state h4 {
-            font-size: 1.1rem;
-        }
-
-        .empty-state p {
-            font-size: 0.85rem;
-        }
+    .am-av {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #e0f2f4;
+        color: #1a6b77;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: .7rem;
     }
 
-    /* ----- Dark Mode ----- */
-    [data-bs-theme="dark"] .appointment-card {
-        background: #2d2d2d !important;
-        border-color: #495057 !important;
+    .am-name {
+        font-size: .65rem;
+        font-weight: 600;
+        color: #24323d;
+        text-align: center;
+        line-height: 1.2;
     }
 
-        [data-bs-theme="dark"] .appointment-card .card-header {
-            background: #2d2d2d !important;
-            border-color: #495057 !important;
-        }
-
-            [data-bs-theme="dark"] .appointment-card .card-header p {
-                color: #a0a0a0 !important;
-            }
-
-    [data-bs-theme="dark"] .table-custom {
-        color: #e0e0e0;
+    .assign-member input:checked + .am-box {
+        border-color: #27ae60;
+        background: #eafaf1;
+        box-shadow: 0 0 0 2px rgba(39,174,96,.15);
     }
 
-        [data-bs-theme="dark"] .table-custom thead th {
-            background: rgba(44, 140, 153, 0.08);
-            border-color: #495057;
-            color: rgba(44, 140, 153, 0.9);
+        .assign-member input:checked + .am-box .am-av {
+            background: #27ae60;
+            color: #fff;
         }
 
-        [data-bs-theme="dark"] .table-custom tbody td {
-            border-color: #495057;
-        }
-
-        [data-bs-theme="dark"] .table-custom tbody tr:hover {
-            background: rgba(44, 140, 153, 0.10);
-        }
-
-        [data-bs-theme="dark"] .table-custom tbody .customer-name {
-            color: #e0e0e0;
-        }
-
-    [data-bs-theme="dark"] .mobile-appointment-card {
-        background: #2d2d2d !important;
-        border-color: #495057 !important;
+    .am-box:hover {
+        border-color: #2c8c99;
     }
-
-        [data-bs-theme="dark"] .mobile-appointment-card .mobile-value {
-            color: #e0e0e0;
-        }
-
-        [data-bs-theme="dark"] .mobile-appointment-card .mobile-label {
-            color: #a0a0a0;
-        }
 </style>
 
-<div class="container py-2 py-md-4">
+<div class="mj-wrap">
 
-    <div class="card shadow-sm border-0 appointment-card">
-
-        <!-- HEADER -->
-        <div class="card-header bg-white">
-            <div>
-                <h3>
-                    <i class="fas fa-calendar-check"></i>
-                    My Appointments
-                </h3>
-                <p>
-                    <i class="fas fa-clock me-1"></i>
-                    Manage customer bookings
-                    <span class="header-badge ms-2">
-                        <i class="fas fa-list me-1"></i>
-                        @Model.Count()
-                    </span>
-                </p>
-            </div>
-
-            <a asp-action="Create" class="btn-primary-teal">
-                <i class="fas fa-plus-circle"></i>
-                New Appointment
-            </a>
-        </div>
-
-        <!-- DESKTOP TABLE VIEW -->
-        <div class="card-body p-0 desktop-table">
-
-            <div class="table-responsive">
-
-                <table class="table-custom">
-
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Customer</th>
-                            <th>Phone</th>
-                            <th>Technician</th>
-                            <th>Date</th>
-                            <th>Location</th>
-                            <th>Status</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        @if (Model.Any())
-                        {
-                            int i = 1;
-                            @foreach (var item in Model)
-                            {
-                                <tr>
-
-                                    <td>
-                                        <strong style="font-size:1.05rem;color:var(--primary-color);">
-                                           @i
-                                        </strong>
-                                    </td>
-
-                                    <td>
-                                        <div class="customer-name">
-                                            <i class="fas fa-user me-1" style="color:var(--primary-color);"></i>
-                                            @item.Customer?.Name
-                                        </div>
-                                    </td>
-
-                                    <td>
-                                        <div class="customer-phone">
-                                            <i class="fas fa-phone me-1" style="color:var(--primary-color);"></i>
-                                            @item.Customer?.Phone
-                                        </div>
-                                    </td>
-
-                                    <td>
-                                        @if (item.Technician != null)
-                                        {
-                                            <span class="tech-name">
-                                                <i class="fas fa-user-check me-1"></i>
-                                                @item.Technician.Name
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            <span class="tech-unassigned">
-                                                <i class="fas fa-user-slash me-1"></i>
-                                                Not Assigned
-                                            </span>
-                                        }
-                                    </td>
-
-                                    <td>
-                                        <div class="appointment-date">
-                                            <i class="far fa-calendar-alt me-1" style="color:var(--primary-color);"></i>
-                                            @item.ScheduledDate.ToString("dd-MM-yyyy")
-                                        </div>
-                                        <div class="appointment-time">
-                                            <i class="far fa-clock me-1"></i>
-                                            @item.ScheduledDate.ToString("HH:mm")
-                                        </div>
-                                    </td>
-
-                                    <td>
-                                        <div class="appointment-location">
-                                            <i class="fas fa-map-marker-alt me-1" style="color:var(--primary-color);"></i>
-                                            @item.Location
-                                        </div>
-                                    </td>
-
-                                    <td>
-                                        @if (item.Status == "Pending")
-                                        {
-                                            <span class="badge-status badge-pending">
-                                                <i class="fas fa-clock"></i>
-                                                Pending
-                                            </span>
-                                        }
-                                        else if (item.Status == "Assigned")
-                                        {
-                                            <span class="badge-status badge-assigned">
-                                                <i class="fas fa-user-check"></i>
-                                                Assigned
-                                            </span>
-                                        }
-                                        else if (item.Status == "In Progress")
-                                        {
-                                            <span class="badge-status badge-progress">
-                                                <i class="fas fa-spinner fa-spin"></i>
-                                                In Progress
-                                            </span>
-                                        }
-                                        else if (item.Status == "Completed")
-                                        {
-                                            <span class="badge-status badge-completed">
-                                                <i class="fas fa-check-circle"></i>
-                                                Completed
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge-status badge-other">
-                                                @item.Status
-                                            </span>
-                                        }
-                                    </td>
-
-                                    <!-- ACTIONS -->
-                                    <td>
-                                        <div class="btn-group-actions">
-
-                                            @if (item.Status == "Completed" || item.Status == "Assigned")
-                                            {
-                                                var serviceRecord = item.ServiceRequests?
-                                                .SelectMany(x => x.ServiceRecords)
-                                                .FirstOrDefault();
-
-                                                if (serviceRecord != null)
-                                                {
-                                                    <a asp-controller="ReAppointment"
-                                                       asp-action="Create"
-                                                       asp-route-serviceRecordId="@serviceRecord.Id"
-                                                       class="btn-sm-custom btn-reappointment">
-                                                        <i class="fas fa-calendar-plus"></i>
-                                                        ReAppt
-                                                    </a>
-                                                }
-                                            }
-
-                                            @if (item.Status == "Assigned")
-                                            {
-                                                <a asp-controller="ServiceRequest"
-                                                   asp-action="Create"
-                                                   asp-route-appointmentId="@item.AppointmentId"
-                                                   class="btn-sm-custom btn-start-service">
-                                                    <i class="fas fa-play"></i>
-                                                    Start
-                                                </a>
-                                            }
-
-                                            @if (item.Status == "In Progress" || item.Status == "Completed")
-                                            {
-                                                <a asp-controller="ServiceRequest"
-                                                   asp-action="Details"
-                                                   asp-route-appointmentId="@item.AppointmentId"
-                                                   class="btn-sm-custom btn-view-service">
-                                                    <i class="fas fa-eye"></i>
-                                                    View
-                                                </a>
-                                            }
-
-                                        </div>
-                                    </td>
-
-                                </tr>
-                                i++;
-                            }
-                        }
-                        else
-                        {
-                            <tr>
-                                <td colspan="8" class="text-center py-4">
-                                    <div class="empty-state py-2">
-                                        <i class="fas fa-calendar-times"></i>
-                                        <h4>No Appointments Found</h4>
-                                        <p>Start by creating your first appointment</p>
-                                      @*   <a asp-action="Create" class="btn-primary-teal">
-                                            <i class="fas fa-plus-circle"></i>
-                                            Create Appointment
-                                        </a> *@
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
-
-        <!-- MOBILE CARD VIEW -->
-        <div class="card-body p-2 mobile-view">
-
-            @if (Model.Any())
-            {
-                int i = 1;
-                @foreach (var item in Model)
-                {
-                    <div class="mobile-appointment-card">
-
-                        <!-- ID & Customer -->
-                        <div class="mobile-row">
-                            <div>
-                                <span class="mobile-label">#</span>
-                                <span class="mobile-value fw-bold" style="color:var(--primary-color);font-size:1.05rem;">
-                                    @i
-                                </span>
-                            </div>
-                            <div>
-                                <span class="mobile-label">Status</span>
-                                @if (item.Status == "Pending")
-                                {
-                                    <span class="badge-status badge-pending" style="font-size:0.7rem;padding:0.2rem 0.8rem;">
-                                        Pending
-                                    </span>
-                                }
-                                else if (item.Status == "Assigned")
-                                {
-                                    <span class="badge-status badge-assigned" style="font-size:0.7rem;padding:0.2rem 0.8rem;">
-                                        Assigned
-                                    </span>
-                                }
-                                else if (item.Status == "In Progress")
-                                {
-                                    <span class="badge-status badge-progress" style="font-size:0.7rem;padding:0.2rem 0.8rem;">
-                                        In Progress
-                                    </span>
-                                }
-                                else if (item.Status == "Completed")
-                                {
-                                    <span class="badge-status badge-completed" style="font-size:0.7rem;padding:0.2rem 0.8rem;">
-                                        Completed
-                                    </span>
-                                }
-                                else
-                                {
-                                    <span class="badge-status badge-other" style="font-size:0.7rem;padding:0.2rem 0.8rem;">
-                                        @item.Status
-                                    </span>
-                                }
-                            </div>
-                        </div>
-
-                        <!-- Customer -->
-                        <div class="mobile-row">
-                            <span class="mobile-label">Customer</span>
-                            <span class="mobile-value">
-                                <i class="fas fa-user me-1" style="color:var(--primary-color);"></i>
-                                <span class="customer-name">@item.Customer?.Name</span>
-                            </span>
-                        </div>
-
-                        <!-- Phone -->
-                        <div class="mobile-row">
-                            <span class="mobile-label">Phone</span>
-                            <span class="mobile-value">
-                                <i class="fas fa-phone me-1" style="color:var(--primary-color);"></i>
-                                @item.Customer?.Phone
-                            </span>
-                        </div>
-
-                        <!-- Technician -->
-                        <div class="mobile-row">
-                            <span class="mobile-label">Technician</span>
-                            <span class="mobile-value">
-                                @if (item.Technician != null)
-                                {
-                                    <span style="color:#28a745;font-weight:600;">
-                                        <i class="fas fa-user-check me-1"></i>
-                                        @item.Technician.Name
-                                    </span>
-                                }
-                                else
-                                {
-                                    <span style="color:#6c757d;">
-                                        <i class="fas fa-user-slash me-1"></i>
-                                        Not Assigned
-                                    </span>
-                                }
-                            </span>
-                        </div>
-
-                        <!-- Date & Time -->
-                        <div class="mobile-row">
-                            <span class="mobile-label">Date</span>
-                            <span class="mobile-value">
-                                <i class="far fa-calendar-alt me-1" style="color:var(--primary-color);"></i>
-                                @item.ScheduledDate.ToString("dd-MM-yyyy")
-                                <span style="margin-left:0.5rem;">
-                                    <i class="far fa-clock me-1" style="color:var(--primary-color);"></i>
-                                    @item.ScheduledDate.ToString("HH:mm")
-                                </span>
-                            </span>
-                        </div>
-
-                        <!-- Location -->
-                        <div class="mobile-row">
-                            <span class="mobile-label">Location</span>
-                            <span class="mobile-value">
-                                <i class="fas fa-map-marker-alt me-1" style="color:var(--primary-color);"></i>
-                                @item.Location
-                            </span>
-                        </div>
-
-                        <!-- Actions -->
-                        <div class="mobile-actions">
-
-                            @if (item.Status == "Completed" || item.Status == "Assigned")
-                            {
-                                var serviceRecord = item.ServiceRequests?
-                                .SelectMany(x => x.ServiceRecords)
-                                .FirstOrDefault();
-
-                                if (serviceRecord != null)
-                                {
-                                    <a asp-controller="ReAppointment"
-                                       asp-action="Create"
-                                       asp-route-serviceRecordId="@serviceRecord.Id"
-                                       class="btn-sm-mobile btn-reappointment">
-                                        <i class="fas fa-calendar-plus"></i>
-                                        ReAppt
-                                    </a>
-                                }
-                            }
-
-                            @if (item.Status == "Assigned")
-                            {
-                                <a asp-controller="ServiceRequest"
-                                   asp-action="Create"
-                                   asp-route-appointmentId="@item.AppointmentId"
-                                   class="btn-sm-mobile btn-start-service">
-                                    <i class="fas fa-play"></i>
-                                    Start
-                                </a>
-                            }
-
-                            @if (item.Status == "In Progress" || item.Status == "Completed")
-                            {
-                                <a asp-controller="ServiceRequest"
-                                   asp-action="Details"
-                                   asp-route-appointmentId="@item.AppointmentId"
-                                   class="btn-sm-mobile btn-view-service">
-                                    <i class="fas fa-eye"></i>
-                                    View
-                                </a>
-                            }
-
-                        </div>
-
-                    </div>
-                    i++;
-                }
-            }
-            else
-            {
-                <div class="empty-state py-4">
-                    <i class="fas fa-calendar-times"></i>
-                    <h4>No Appointments Found</h4>
-                    <p>Start by creating your first appointment</p>
-                    <a asp-action="Create" class="btn-primary-teal">
-                        <i class="fas fa-plus-circle"></i>
-                        Create Appointment
-                    </a>
-                </div>
-            }
-
-        </div>
-
+    <div class="mj-section-title" style="color:#2c8c99;">
+        <i class="fas fa-sun"></i> Today
+        <span class="badge rounded-pill" style="background:#2c8c99;">@todayJobs.Count</span>
     </div>
 
+    @if (todayJobs.Any())
+    {
+        <div class="row g-2">
+            @foreach (var a in todayJobs)
+            {
+                bool declined = a.Status == "Cancelled" || (a.Status == "Pending" && a.GroupId == null);
+                bool accepted = a.Status == "Assigned" || a.Status == "In Progress" || a.Status == "Completed";
+                string cls = a.Status == "Completed" ? "#27ae60" : a.Status == "Pending" ? "#f39c12" : a.Status == "In Progress" ? "#2980b9" : a.Status == "Assigned" ? "#2c8c99" : a.Status == "Cancelled" ? "#dc3545" : "#95a5a6";
+                <div class="col-12 col-sm-6 col-lg-4 mj-card-wrap @(declined ? "is-declined" : "")" id="jobWrap_@a.AppointmentId">
+                    <div class="mj-card" style="border-left-color:@cls;">
+                        <div class="phone"><i class="fas fa-phone me-1" style="color:#2c8c99;"></i>@(a.Customer?.Phone ?? "—")</div>
+                        <div class="addr"><i class="fas fa-map-marker-alt me-1" style="color:#2c8c99;"></i>@(string.IsNullOrWhiteSpace(a.Customer?.Address) ? "—" : a.Customer.Address)</div>
+                        <div class="row2">
+                            <span class="time">
+                                <i class="fas fa-clock me-1"></i>@a.ScheduledDate.ToString("hh:mm tt")
+                                @if (a.ScheduledDate.Date < today)
+                                {
+                                    <span class="badge ms-1" style="background:#f39c12; font-size:.6rem;">
+                                        <i class="fas fa-clock-rotate-left me-1"></i>@a.ScheduledDate.ToString("dd MMM")
+                                    </span>
+                                }
+                            </span>
+                            <div class="actions">
+                                @if (accepted)
+                                {
+                                    var svc = a.ServiceRequests?.FirstOrDefault();
+                                    if (svc != null)
+                                    {
+                                        if (svc.Status == "Completed")
+                                        {
+                                            if (svc.PaymentStatus == "Paid" && paymentMap.TryGetValue(svc.ServiceId, out int paymentId))
+                                            {
+                                                <a asp-controller="Payment" asp-action="Invoice" asp-route-id="@paymentId"
+                                                   class="btn" style="background:#27ae60; color:#fff;">
+                                                    <i class="fas fa-receipt me-1"></i>Invoice
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <a asp-controller="Payment" asp-action="Create" asp-route-serviceId="@svc.ServiceId"
+                                                   class="btn" style="background:#27ae60; color:#fff;">
+                                                    <i class="fas fa-money-bill me-1"></i>Pay
+                                                </a>
+                                            }
+                                        }
+                                        else if (svc.Status == "In Progress")
+                                        {
+                                            <a asp-controller="TechnicianService" asp-action="Complete" asp-route-id="@svc.ServiceId"
+                                               class="btn" style="background:#2980b9; color:#fff;">
+                                                <i class="fas fa-clipboard-check me-1"></i>Complete
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-controller="AirConUnit" asp-action="Create" asp-route-serviceId="@svc.ServiceId"
+                                               class="btn" style="background:#2980b9; color:#fff;">
+                                                <i class="fas fa-play me-1"></i>Add AC
+                                            </a>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <a asp-controller="ServiceRequest" asp-action="Create" asp-route-appointmentId="@a.AppointmentId"
+                                           class="btn" style="background:#2980b9; color:#fff;">
+                                            <i class="fas fa-play me-1"></i>Start
+                                        </a>
+                                    }
+                                }
+                                else if (declined)
+                                {
+                                    <span class="badge" style="background:#95a5a6;"><i class="fas fa-ban me-1"></i>Declined</span>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn" style="background:#27ae60; color:#fff;" data-bs-toggle="modal" data-bs-target="#acceptModal_@a.AppointmentId"><i class="fas fa-check me-1"></i>Accept</button>
+                                    <button type="button" class="btn" style="background:#dc3545; color:#fff;" data-bs-toggle="modal" data-bs-target="#declineModal_@a.AppointmentId"><i class="fas fa-times me-1"></i>Decline</button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="acceptModal_@a.AppointmentId" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered modal-sm">
+                            <div class="modal-content border-0 shadow" style="border-radius:12px;">
+                                <form asp-action="AcceptJob" asp-controller="Appointment" method="post" class="accept-form" data-appt="@a.AppointmentId">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="appointmentId" value="@a.AppointmentId" />
+                                    <div class="modal-header border-0 py-2" style="background:#eafaf1; border-radius:12px 12px 0 0;">
+                                        <h6 class="modal-title mb-0" style="color:#1e8449; font-size:.82rem;"><i class="fas fa-check-circle me-1"></i>Accept Job</h6>
+                                        <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body py-2">
+                                        <p class="mb-1 fw-semibold text-center" style="font-size:.8rem;">@(a.Customer?.Phone ?? "—")</p>
+                                        <small class="text-muted d-block mb-2 text-center" style="font-size:.7rem;">@a.ScheduledDate.ToString("dd MMM, hh:mm tt")</small>
+                                        <label class="form-label small fw-semibold mb-1" style="font-size:.72rem;">Who will do this job? <span class="text-muted fw-normal">(optional)</span></label>
+                                        <div class="assign-members">
+                                            @foreach (var m in members)
+                                            {
+                                                <label class="assign-member">
+                                                    <input type="checkbox" name="technicianIds" value="@m.TechnicianId" />
+                                                    <span class="am-box">
+                                                        <span class="am-av">@(string.IsNullOrEmpty(m.Name) ? "?" : m.Name.Substring(0, 1).ToUpper())</span>
+                                                        <span class="am-name">@m.Name</span>
+                                                    </span>
+                                                </label>
+                                            }
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer border-0 py-2 justify-content-center">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" style="font-size:.7rem;" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-sm" style="background:#27ae60; color:#fff; font-size:.7rem;"><i class="fas fa-check me-1"></i>Yes, Accept</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="declineModal_@a.AppointmentId" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered modal-sm">
+                            <div class="modal-content border-0 shadow" style="border-radius:12px;">
+                                <form asp-action="DeclineJob" asp-controller="Appointment" method="post" class="decline-form" data-appt="@a.AppointmentId">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="appointmentId" value="@a.AppointmentId" />
+                                    <div class="modal-header border-0 py-2" style="background:#fdeaea; border-radius:12px 12px 0 0;">
+                                        <h6 class="modal-title mb-0" style="color:#c0392b; font-size:.82rem;"><i class="fas fa-times-circle me-1"></i>Decline Job</h6>
+                                        <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body text-center py-2">
+                                        <p class="mb-1 fw-semibold" style="font-size:.8rem;">@(a.Customer?.Phone ?? "—")</p>
+                                        <small class="text-muted d-block mb-2" style="font-size:.7rem;">@a.ScheduledDate.ToString("dd MMM, hh:mm tt")</small>
+                                        <p class="small text-muted mb-0" style="font-size:.7rem;">Are you sure you want to decline this job?</p>
+                                    </div>
+                                    <div class="modal-footer border-0 py-2 justify-content-center">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" style="font-size:.7rem;" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-sm" style="background:#dc3545; color:#fff; font-size:.7rem;"><i class="fas fa-times me-1"></i>Yes, Decline</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="mj-list"><div class="mj-empty"><i class="fas fa-inbox me-1"></i>No jobs today</div></div>
+    }
+
+    <div class="mj-section-title" style="color:#2980b9;">
+        <i class="fas fa-calendar-day"></i> Tomorrow
+        <span class="badge rounded-pill" style="background:#2980b9;">@tomorrowJobs.Count</span>
+    </div>
+    <div class="mj-list">
+        @if (tomorrowJobs.Any())
+        {
+            foreach (var a in tomorrowJobs)
+            {
+                <div class="mj-item">
+                    <div class="l">
+                        <div class="phone"><i class="fas fa-phone me-1" style="color:#2980b9;"></i>@(a.Customer?.Phone ?? "—")</div>
+                        <div class="addr"><i class="fas fa-map-marker-alt me-1"></i>@(string.IsNullOrWhiteSpace(a.Customer?.Address) ? "—" : a.Customer.Address)</div>
+                    </div>
+                    <span class="time"><i class="fas fa-clock me-1"></i>@a.ScheduledDate.ToString("hh:mm tt")</span>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="mj-empty"><i class="fas fa-inbox me-1"></i>No jobs tomorrow</div>
+        }
+    </div>
+
+    <div class="mj-section-title" style="color:#95a5a6;">
+        <i class="fas fa-history"></i> Yesterday
+        <span class="badge rounded-pill" style="background:#95a5a6;">@yesterdayJobs.Count</span>
+    </div>
+    <div class="mj-list">
+        @if (yesterdayJobs.Any())
+        {
+            foreach (var a in yesterdayJobs)
+            {
+                <div class="mj-item">
+                    <div class="l">
+                        <div class="phone"><i class="fas fa-phone me-1" style="color:#95a5a6;"></i>@(a.Customer?.Phone ?? "—")</div>
+                        <div class="addr"><i class="fas fa-map-marker-alt me-1"></i>@(string.IsNullOrWhiteSpace(a.Customer?.Address) ? "—" : a.Customer.Address)</div>
+                    </div>
+                    <span class="time"><i class="fas fa-clock me-1"></i>@a.ScheduledDate.ToString("hh:mm tt")</span>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="mj-empty"><i class="fas fa-inbox me-1"></i>No jobs yesterday</div>
+        }
+    </div>
 </div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.accept-form').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var fd = new FormData(form);
+                fetch(form.action, { method: 'POST', body: fd, redirect: 'follow' })
+                    .then(function (res) {
+                        if (res.redirected) window.location.href = res.url;
+                        else location.reload();
+                    })
+                    .catch(function () { location.reload(); });
+            });
+        });
+
+        document.querySelectorAll('.decline-form').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var fd = new FormData(form);
+                var apptId = form.dataset.appt;
+                fetch(form.action, { method: 'POST', body: fd })
+                    .then(function () {
+                        var modalEl = document.getElementById('declineModal_' + apptId);
+                        var modal = bootstrap.Modal.getInstance(modalEl);
+                        if (modal) modal.hide();
+                        var wrap = document.getElementById('jobWrap_' + apptId);
+                        if (wrap) {
+                            wrap.classList.add('is-declined');
+                            var actions = wrap.querySelector('.actions');
+                            if (actions) actions.innerHTML = '<span class="badge" style="background:#95a5a6;"><i class="fas fa-ban me-1"></i>Declined</span>';
+                        }
+                    });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,87 @@
+﻿@{
+    ViewData["Title"] = "Shops";
+    Layout = "~/Views/Shared/_SystemAdminLayout.cshtml";
+    var shops = Model as List<AirConServicingManagementSystem.Models.Shop> ?? new();
+    string? search = ViewBag.Search;
+    string? status = ViewBag.Status;
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small">Search</label>
+                <input name="search" value="@search" class="form-control" placeholder="Shop name, owner, phone..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All</option>
+                    <option value="active" selected="@(status == "active")">Active</option>
+                    <option value="suspended" selected="@(status == "suspended")">Suspended</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100"><i class="bi bi-search"></i> Filter</button>
+            </div>
+            <div class="col-md-3 text-end">
+                <a asp-action="CreateShop" class="btn btn-success"><i class="bi bi-plus-circle"></i> New Shop</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <table class="table table-hover mb-0">
+        <thead class="table-light">
+            <tr><th>#</th><th>Shop Name</th><th>Owner</th><th>Phone</th><th>Status</th><th>Created</th><th class="text-end">Actions</th></tr>
+        </thead>
+        <tbody>
+            @if (shops.Any())
+            {
+                int i = 1;
+                foreach (var s in shops)
+                {
+                    <tr>
+                        <td>@i</td>
+                        <td><strong>@s.ShopName</strong></td>
+                        <td>@s.OwnerName</td>
+                        <td>@s.PhoneNumber</td>
+                        <td>
+                            @if (s.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+
+                                <span class="badge bg-danger">Suspended</span>
+                            }
+                        </td>
+                        <td class="small text-muted">@s.CreatedAt.ToString("yyyy-MM-dd")</td>
+                        <td class="text-end">
+                            <a asp-action="ShopDetails" asp-route-id="@s.ShopId" class="btn btn-sm btn-outline-info">Details</a>
+                            <a asp-action="EditShop" asp-route-id="@s.ShopId" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <form asp-action="ToggleShopActive" asp-route-id="@s.ShopId" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm @(s.IsActive ? "btn-warning" : "btn-success")">
+                                    @(s.IsActive ? "Suspend" : "Activate")
+                                </button>
+                            </form>
+                            <form asp-action="DeleteShop" asp-route-id="@s.ShopId" method="post" class="d-inline"
+                                  onsubmit="return confirm('Delete this shop and deactivate all its users?');">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    i++;
+                }
+            }
+            else
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">No shops found</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

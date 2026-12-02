@@ -58,6 +58,8 @@ public partial class ServiceRecord
     [Column(TypeName = "decimal(18, 2)")]
     public decimal? ServiceCost { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("CustomerId")]
     [InverseProperty("ServiceRecords")]
     public virtual Customer Customer { get; set; } = null!;
@@ -83,6 +85,10 @@ public partial class ServiceRecord
     [ForeignKey("ServiceRequestId")]
     [InverseProperty("ServiceRecords")]
     public virtual ServiceRequest? ServiceRequest { get; set; }
+
+    [ForeignKey("ShopId")]
+    [InverseProperty("ServiceRecords")]
+    public virtual Shop? Shop { get; set; }
 
     [ForeignKey("TechnicianId")]
     [InverseProperty("ServiceRecords")]

@@ -1,797 +1,441 @@
 ﻿@using AirConServicingManagementSystem.ViewsModels
 @model PaymentViewModel
-
 @{
     ViewData["Title"] = "Payment";
     Layout = "~/Views/Shared/_TechnicianLayout.cshtml";
+    decimal currentServiceAmount = ViewBag.CurrentServiceAmount ?? 0m;
+    decimal previousRemainingAmount = ViewBag.PreviousRemainingAmount ?? 0m;
+    decimal totalPayable = ViewBag.TotalAmount ?? 0m;
+    decimal currentChargeAmount = ViewBag.CurrentChargeAmount ?? 0m;
+    decimal currentExpenseAmount = ViewBag.CurrentExpenseAmount ?? 0m;
+    decimal currentPartsAmount = ViewBag.CurrentPartsAmount ?? 0m;
 }
-<!-- ========================= -->
-<!-- PAYMENT AMOUNT SUMMARY -->
-<!-- ========================= -->
-@{
-    decimal currentServiceAmount =
-        ViewBag.CurrentServiceAmount ?? 0m;
-
-    decimal previousRemainingAmount =
-        ViewBag.PreviousRemainingAmount ?? 0m;
-
-    decimal totalPayable =
-        ViewBag.TotalAmount ?? 0m;
-
-    decimal currentChargeAmount =
-        ViewBag.CurrentChargeAmount ?? 0m;
-
-    decimal currentExpenseAmount =
-        ViewBag.CurrentExpenseAmount ?? 0m;
-
-    decimal currentPartsAmount =
-        ViewBag.CurrentPartsAmount ?? 0m;
-}
-
-<div class="amount-summary mb-4">
-
-    <div class="summary-header">
-
-        <div>
-            <i class="fas fa-calculator me-2"></i>
-            Payment Summary
-        </div>
-
-        <small>
-            Service payment breakdown
-        </small>
-
-    </div>
-
-
-    <div class="summary-body">
-
-        <!-- CURRENT SERVICE -->
-
-        <div class="summary-row">
-
-            <span>
-                <i class="fas fa-tools me-2"></i>
-                Current Service
-            </span>
-
-            <strong>
-                @currentServiceAmount.ToString("N0") MMK
-            </strong>
-
-        </div>
-
-
-        <!-- CHARGES -->
-
-        <div class="summary-subrow">
-
-            <span>
-                Additional Charges
-            </span>
-
-            <span>
-                @currentChargeAmount.ToString("N0") MMK
-            </span>
-
-        </div>
-
-
-        <!-- EXPENSES -->
-
-        <div class="summary-subrow">
-
-            <span>
-                Service Expenses
-            </span>
-
-            <span>
-                @currentExpenseAmount.ToString("N0") MMK
-            </span>
-
-        </div>
-
-
-        <!-- PARTS -->
-
-        <div class="summary-subrow">
-
-            <span>
-                Parts Cost
-            </span>
-
-            <span>
-                @currentPartsAmount.ToString("N0") MMK
-            </span>
-
-        </div>
-
-
-        @if (previousRemainingAmount > 0)
-        {
-            <div class="summary-row previous-row">
-
-                <span>
-                    <i class="fas fa-history me-2"></i>
-                    Previous Remaining
-                </span>
-
-                <strong>
-                    @previousRemainingAmount.ToString("N0") MMK
-                </strong>
-
-            </div>
-        }
-
-
-        <div class="summary-divider"></div>
-
-
-        <!-- TOTAL -->
-
-        <div class="summary-total">
-
-            <span>
-                Total Payable
-            </span>
-
-            <strong>
-                @totalPayable.ToString("N0") MMK
-            </strong>
-
-        </div>
-
-    </div>
-
-</div>
-
-
-<!-- Hidden Amount -->
-
-<input type="hidden"
-       asp-for="Amount"
-       id="amount"
-       value="@totalPayable" />
 
 <style>
-
-    body {
-        background:#f4f7fb;
+    .pay-wrap {
+        max-width: 560px;
+        margin: 0 auto;
+        font-size: .78rem;
     }
 
-    .payment-card {
-        background:white;
-        border-radius:18px;
-        padding:25px;
-        box-shadow:0 6px 20px rgba(0,0,0,.08);
+    .pay-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 1rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,.06);
     }
 
-    .title {
-        color:#2c8c99;
-        font-weight:800;
-        margin-bottom:20px;
+    .pay-title {
+        color: #2c8c99;
+        font-size: .9rem;
+        font-weight: 700;
+        margin-bottom: .7rem;
+        display: flex;
+        align-items: center;
+        gap: .35rem;
     }
 
-    label {
-        font-weight:600;
-        margin-bottom:6px;
-    }
-
-    .form-control,
-    .form-select {
-        border-radius:10px;
-    }
-
-    .section-title {
-        color:#2c8c99;
-        font-weight:700;
-        margin-top:20px;
-        margin-bottom:10px;
-    }
-
-    .amount-summary {
+    .pay-summary {
         border: 1px solid #e1e8eb;
-        border-radius: 14px;
+        border-radius: 10px;
         overflow: hidden;
         background: #fff;
+        margin-bottom: .7rem;
     }
 
-    .summary-header {
-        padding: 14px 18px;
+    .pay-sum-head {
+        padding: .5rem .7rem;
         background: #f1f8f9;
         border-bottom: 1px solid #e1e8eb;
         display: flex;
         justify-content: space-between;
         align-items: center;
         color: #2c8c99;
-        font-weight: 800;
+        font-weight: 700;
+        font-size: .75rem;
     }
 
-        .summary-header small {
+        .pay-sum-head small {
             color: #6c757d;
-            font-size: 11px;
+            font-size: .62rem;
             font-weight: 500;
         }
 
-    .summary-body {
-        padding: 16px 18px;
+    .pay-sum-body {
+        padding: .55rem .7rem;
     }
 
-    .summary-row {
+    .pay-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 7px 0;
-        font-size: 14px;
+        padding: .25rem 0;
+        font-size: .75rem;
     }
 
-        .summary-row span {
+        .pay-row span {
             color: #495057;
         }
 
-        .summary-row strong {
+        .pay-row strong {
             color: #263238;
         }
 
-    .summary-subrow {
+    .pay-subrow {
         display: flex;
         justify-content: space-between;
-        padding: 4px 0 4px 28px;
-        font-size: 12px;
+        padding: .15rem 0 .15rem 1.2rem;
+        font-size: .66rem;
         color: #6c757d;
     }
 
-    .summary-divider {
+    .pay-divider {
         border-top: 1px dashed #d9e0e3;
-        margin: 10px 0;
+        margin: .45rem 0;
     }
 
-    .previous-row {
-        margin-top: 8px;
-        padding: 10px 12px;
+    .pay-prev {
+        margin-top: .4rem;
+        padding: .4rem .55rem;
         background: #fff8e8;
-        border-radius: 8px;
+        border-radius: 6px;
     }
 
-        .previous-row span {
+        .pay-prev span, .pay-prev strong {
             color: #a16207;
         }
 
-        .previous-row strong {
-            color: #a16207;
-        }
-
-    .summary-total {
+    .pay-total {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 12px 14px;
+        padding: .55rem .7rem;
         background: #e9f7f8;
-        border-radius: 10px;
-        font-size: 17px;
-        font-weight: 800;
+        border-radius: 8px;
+        font-size: .85rem;
+        font-weight: 700;
     }
 
-        .summary-total span,
-        .summary-total strong {
+        .pay-total span, .pay-total strong {
             color: #2c8c99;
         }
+
+    .pay-lbl {
+        font-size: .7rem;
+        font-weight: 600;
+        margin-bottom: .15rem;
+        display: block;
+    }
+
+    .pay-in, .pay-sel {
+        width: 100%;
+        font-size: .72rem;
+        padding: .3rem .5rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        background: #fff;
+    }
+
+        .pay-in:focus, .pay-sel:focus {
+            border-color: #2c8c99;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(44,140,153,.12);
+        }
+
+        .pay-in[readonly] {
+            background: #f8fafa;
+        }
+
+    .pay-sec {
+        background: #f8fafa;
+        border: 1px solid #eef2f4;
+        border-radius: 9px;
+        padding: .55rem .65rem;
+        margin-bottom: .5rem;
+    }
+
+    .pay-sec-title {
+        font-size: .72rem;
+        font-weight: 700;
+        color: #1a6b77;
+        margin-bottom: .45rem;
+        display: flex;
+        align-items: center;
+        gap: .3rem;
+    }
+
+    .pay-row2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: .4rem;
+    }
+
+    .pay-group {
+        display: flex;
+        gap: .25rem;
+        align-items: center;
+    }
+
+        .pay-group .pay-in {
+            flex: 1;
+        }
+
+        .pay-group .unit {
+            font-size: .65rem;
+            background: #f8fafa;
+            border: 1px solid #e2e8f0;
+            padding: .3rem .5rem;
+            border-radius: 8px;
+            color: #6b7c85;
+        }
+
+    .pay-mb {
+        margin-bottom: .5rem;
+    }
+
+    .pay-actions {
+        display: flex;
+        gap: .4rem;
+        margin-top: .7rem;
+        padding-top: .6rem;
+        border-top: 1px solid #eef2f4;
+    }
+
+    .pay-btn {
+        border: none;
+        border-radius: 8px;
+        padding: .4rem .9rem;
+        font-size: .72rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .pay-btn-pri {
+        background: #2c8c99;
+        color: #fff;
+    }
+
+        .pay-btn-pri:hover {
+            background: #1a6b77;
+            color: #fff;
+        }
+
+    .pay-btn-sec {
+        background: #e2edf3;
+        color: #1f2e3a;
+    }
+
+        .pay-btn-sec:hover {
+            background: #d0dde6;
+            color: #1f2e3a;
+        }
+
+    @@media (max-width: 576px) {
+        .pay-card {
+            padding: .8rem;
+        }
+
+        .pay-row2 {
+            grid-template-columns: 1fr;
+        }
+
+        .pay-btn {
+            flex: 1;
+            justify-content: center;
+        }
+    }
 </style>
 
-<div class="container py-4">
+<div class="pay-wrap">
+    <div class="pay-card">
+        <div class="pay-title"><i class="fas fa-money-bill-wave"></i> Payment</div>
 
-    <div class="payment-card">
-
-        <!-- ========================= -->
-        <!-- Header -->
-        <!-- ========================= -->
-
-        <h3 class="title mb-4">
-            <i class="fas fa-money-bill-wave me-2"></i>
-            Payment
-        </h3>
-
-
-        <form asp-action="Create"
-              asp-controller="Payment"
-              method="post"
-              enctype="multipart/form-data">
-
-            @Html.AntiForgeryToken()
-
-
-            <!-- ========================= -->
-            <!-- Hidden -->
-            <!-- ========================= -->
-
-            <input type="hidden"
-                   asp-for="ServiceRecordId" />
-
-
-            <!-- ========================= -->
-            <!-- Invoice -->
-            <!-- ========================= -->
-
-            <div class="mb-3">
-
-                <label class="form-label fw-bold">
-                    Invoice No
-                </label>
-
-                <input class="form-control"
-                       asp-for="InvoiceNo"
-                       readonly />
-
+        <div class="pay-summary">
+            <div class="pay-sum-head">
+                <div><i class="fas fa-calculator me-1"></i>Payment Summary</div>
+                <small>Breakdown</small>
             </div>
-
-            <!-- ========================= -->
-            <!-- Total Amount -->
-            <!-- ========================= -->
-
-            <div class="mb-3">
-
-                <label class="form-label fw-bold">
-                    Total Amount
-                </label>
-
-                <div class="input-group">
-
-                    <input class="form-control fw-bold"
-                           asp-for="Amount"
-                           id="amount"
-                           readonly />
-
-                    <span class="input-group-text">
-                        MMK
-                    </span>
-
+            <div class="pay-sum-body">
+                <div class="pay-row">
+                    <span><i class="fas fa-tools me-1"></i>Current Service</span>
+                    <strong>@currentServiceAmount.ToString("N0") MMK</strong>
                 </div>
+                <div class="pay-subrow"><span>Charges</span><span>@currentChargeAmount.ToString("N0") MMK</span></div>
+                <div class="pay-subrow"><span>Expenses</span><span>@currentExpenseAmount.ToString("N0") MMK</span></div>
+                <div class="pay-subrow"><span>Parts</span><span>@currentPartsAmount.ToString("N0") MMK</span></div>
 
+                @if (previousRemainingAmount > 0)
+                {
+                    <div class="pay-row pay-prev">
+                        <span><i class="fas fa-history me-1"></i>Previous Remaining</span>
+                        <strong>@previousRemainingAmount.ToString("N0") MMK</strong>
+                    </div>
+                }
+
+                <div class="pay-divider"></div>
+                <div class="pay-total">
+                    <span>Total Payable</span>
+                    <strong>@totalPayable.ToString("N0") MMK</strong>
+                </div>
+            </div>
+        </div>
+
+        <form asp-action="Create" asp-controller="Payment" method="post" enctype="multipart/form-data" id="payForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ServiceRecordId" />
+            <input type="hidden" asp-for="Amount" id="amount" value="@totalPayable" />
+
+            <div class="pay-mb">
+                <label class="pay-lbl">Invoice No</label>
+                <input class="pay-in" asp-for="InvoiceNo" readonly />
             </div>
 
+            <div class="pay-mb">
+                <label class="pay-lbl">Total Amount</label>
+                <div class="pay-group">
+                    <input class="pay-in fw-bold" asp-for="Amount" id="amountView" readonly />
+                    <span class="unit">MMK</span>
+                </div>
+            </div>
 
-            <!-- ========================= -->
-            <!-- Payment Method -->
-            <!-- ========================= -->
-
-            <div class="mb-3">
-
-                <label class="form-label fw-bold">
-                    Payment Method
-                </label>
-
-                <select class="form-select"
-                        asp-for="PaymentMethod"
-                        id="paymentMethod">
-
-                    <option value="Cash">
-                        Cash
-                    </option>
-
-                    <option value="KBZPay">
-                        KBZPay
-                    </option>
-
-                    <option value="WavePay">
-                        WavePay
-                    </option>
-
-                    <option value="AYAPay">
-                        AYA Pay
-                    </option>
-
-                    <option value="CBPay">
-                        CB Pay
-                    </option>
-
-                    <option value="BankTransfer">
-                        Bank Transfer
-                    </option>
-
+            <div class="pay-mb">
+                <label class="pay-lbl">Payment Method</label>
+                <select class="pay-sel" asp-for="PaymentMethod" id="paymentMethod">
+                    <option value="Cash">Cash</option>
+                    <option value="KBZPay">KBZPay</option>
+                    <option value="WavePay">WavePay</option>
+                    <option value="AYAPay">AYA Pay</option>
+                    <option value="CBPay">CB Pay</option>
+                    <option value="BankTransfer">Bank Transfer</option>
                 </select>
-
             </div>
-
-
-            <!-- ========================= -->
-            <!-- CASH SECTION -->
-            <!-- ========================= -->
 
             <div id="cashSection">
-
-                <div class="card border-0 bg-light mb-3">
-
-                    <div class="card-body">
-
-                        <h6 class="fw-bold mb-3">
-                            <i class="fas fa-money-bill me-2"></i>
-                            Cash Payment
-                        </h6>
-
-
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Customer Paid
-                            </label>
-
-                            <div class="input-group">
-
-                                <input class="form-control"
-                                       asp-for="PaidAmount"
-                                       id="paidAmount"
-                                       type="number"
-                                       step="0.01"
-                                       min="0" />
-
-                                <span class="input-group-text">
-                                    MMK
-                                </span>
-
-                            </div>
-
-                            <span asp-validation-for="PaidAmount"
-                                  class="text-danger">
-                            </span>
-
+                <div class="pay-sec">
+                    <div class="pay-sec-title"><i class="fas fa-money-bill"></i> Cash Payment</div>
+                    <div class="pay-mb">
+                        <label class="pay-lbl">Customer Paid</label>
+                        <div class="pay-group">
+                            <input class="pay-in" asp-for="PaidAmount" id="paidAmount" type="number" step="0.01" min="0" />
+                            <span class="unit">MMK</span>
                         </div>
-
-
-                        <div class="mb-0">
-
-                            <label class="form-label">
-                                Change Amount
-                            </label>
-
-                            <div class="input-group">
-
-                                <input class="form-control"
-                                       asp-for="ChangeAmount"
-                                       id="changeAmount"
-                                       readonly />
-
-                                <span class="input-group-text">
-                                    MMK
-                                </span>
-
-                            </div>
-
-                        </div>
-
+                        <span asp-validation-for="PaidAmount" class="text-danger" style="font-size:.65rem;"></span>
                     </div>
-
+                    <div>
+                        <label class="pay-lbl">Change Amount</label>
+                        <div class="pay-group">
+                            <input class="pay-in" asp-for="ChangeAmount" id="changeAmount" readonly />
+                            <span class="unit">MMK</span>
+                        </div>
+                    </div>
                 </div>
-
             </div>
-
-
-            <!-- ========================= -->
-            <!-- DIGITAL PAYMENT -->
-            <!-- ========================= -->
 
             <div id="digitalSection">
-
-                <div class="card border-0 bg-light mb-3">
-
-                    <div class="card-body">
-
-                        <h6 class="fw-bold mb-3">
-                            <i class="fas fa-mobile-alt me-2"></i>
-                            Digital Payment
-                        </h6>
-
-
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Transaction No
-                            </label>
-
-                            <input class="form-control"
-                                   asp-for="TransactionNo"
-                                   placeholder="Enter transaction number" />
-
-                        </div>
-
-
-                        <div class="mb-0">
-
-                            <label class="form-label">
-                                Payment Slip
-                            </label>
-
-                            <input class="form-control"
-                                   asp-for="PaymentSlip"
-                                   type="file"
-                                   accept="image/*,.pdf" />
-
-                            <small class="text-muted">
-                                Upload payment slip if available.
-                            </small>
-
-                        </div>
-
+                <div class="pay-sec">
+                    <div class="pay-sec-title"><i class="fas fa-mobile-alt"></i> Digital Payment</div>
+                    <div class="pay-mb">
+                        <label class="pay-lbl">Transaction No</label>
+                        <input class="pay-in" asp-for="TransactionNo" placeholder="Transaction number" />
                     </div>
-
+                    <div>
+                        <label class="pay-lbl">Payment Slip</label>
+                        <input class="pay-in" asp-for="PaymentSlip" type="file" accept="image/*,.pdf" />
+                    </div>
                 </div>
-
             </div>
-
-
-            <!-- ========================= -->
-            <!-- BANK SECTION -->
-            <!-- ========================= -->
 
             <div id="bankSection">
-
-                <div class="card border-0 bg-light mb-3">
-
-                    <div class="card-body">
-
-                        <h6 class="fw-bold mb-3">
-                            <i class="fas fa-university me-2"></i>
-                            Bank Information
-                        </h6>
-
-
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Bank Name
-                            </label>
-
-                            <input class="form-control"
-                                   asp-for="BankName"
-                                   placeholder="Enter bank name" />
-
-                        </div>
-
-
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Account Name
-                            </label>
-
-                            <input class="form-control"
-                                   asp-for="AccountName"
-                                   placeholder="Enter account name" />
-
-                        </div>
-
-
-                        <div class="mb-0">
-
-                            <label class="form-label">
-                                Account No
-                            </label>
-
-                            <input class="form-control"
-                                   asp-for="AccountNo"
-                                   placeholder="Enter account number" />
-
-                        </div>
-
+                <div class="pay-sec">
+                    <div class="pay-sec-title"><i class="fas fa-university"></i> Bank Information</div>
+                    <div class="pay-mb">
+                        <label class="pay-lbl">Bank Name</label>
+                        <input class="pay-in" asp-for="BankName" placeholder="Bank name" />
                     </div>
-
+                    <div class="pay-row2 pay-mb">
+                        <div>
+                            <label class="pay-lbl">Account Name</label>
+                            <input class="pay-in" asp-for="AccountName" placeholder="Account name" />
+                        </div>
+                        <div>
+                            <label class="pay-lbl">Account No</label>
+                            <input class="pay-in" asp-for="AccountNo" placeholder="Account number" />
+                        </div>
+                    </div>
                 </div>
-
             </div>
 
-
-            <!-- ========================= -->
-            <!-- REMARK -->
-            <!-- ========================= -->
-
-            <div class="mb-4">
-
-                <label class="form-label fw-bold">
-                    Remark
-                </label>
-
-                <textarea class="form-control"
-                          asp-for="Remark"
-                          rows="3"
-                          placeholder="Enter remark if necessary"></textarea>
-
+            <div class="pay-mb">
+                <label class="pay-lbl">Remark</label>
+                <textarea class="pay-in" asp-for="Remark" rows="2" placeholder="Optional"></textarea>
             </div>
 
-
-            <!-- ========================= -->
-            <!-- Buttons -->
-            <!-- ========================= -->
-
-            <div class="d-flex gap-2">
-
-                <button type="submit"
-                        id="confirmPaymentBtn"
-                        class="btn btn-success px-4">
-
-                    <i class="fas fa-check-circle me-1"></i>
-
-                    Confirm Payment
-
-                </button>
-
-
-                <a asp-controller="ServiceRequest"
-                   asp-action="Index"
-                   class="btn btn-outline-secondary">
-
-                    <i class="fas fa-times me-1"></i>
-
-                    Cancel
-
+            <div class="pay-actions">
+                <a asp-controller="ServiceRequest" asp-action="Index" class="pay-btn pay-btn-sec">
+                    <i class="fas fa-times"></i> Cancel
                 </a>
-
+                <button type="submit" class="pay-btn pay-btn-pri">
+                    <i class="fas fa-check-circle"></i> Confirm Payment
+                </button>
             </div>
-
         </form>
-
     </div>
-
 </div>
 
-
 @section Scripts {
-
     <partial name="_ValidationScriptsPartial" />
-
     <script>
+        const method = document.getElementById("paymentMethod");
+        const cash = document.getElementById("cashSection");
+        const digital = document.getElementById("digitalSection");
+        const bank = document.getElementById("bankSection");
+        const amountInput = document.getElementById("amount");
+        const paidInput = document.getElementById("paidAmount");
+        const changeInput = document.getElementById("changeAmount");
 
-        const method =
-            document.getElementById("paymentMethod");
-
-        const cash =
-            document.getElementById("cashSection");
-
-        const digital =
-            document.getElementById("digitalSection");
-
-        const bank =
-            document.getElementById("bankSection");
-
-        const amountInput =
-            document.getElementById("amount");
-
-        const paidInput =
-            document.getElementById("paidAmount");
-
-        const changeInput =
-            document.getElementById("changeAmount");
-
-
-        // ==========================================
-        // Payment Method
-        // ==========================================
-
-        function changePaymentType()
-        {
+        function changePaymentType() {
             const value = method.value;
-
-
-            // Hide all
             cash.style.display = "none";
             digital.style.display = "none";
             bank.style.display = "none";
 
+            if (value === "Cash") cash.style.display = "block";
+            else if (["KBZPay", "WavePay", "AYAPay", "CBPay"].includes(value)) digital.style.display = "block";
+            else if (value === "BankTransfer") { digital.style.display = "block"; bank.style.display = "block"; }
 
-            // Cash
-            if (value === "Cash")
-            {
-                cash.style.display = "block";
-            }
-
-
-            // Digital
-            else if (
-                value === "KBZPay" ||
-                value === "WavePay" ||
-                value === "AYAPay" ||
-                value === "CBPay"
-            )
-            {
-                digital.style.display = "block";
-            }
-
-
-            // Bank Transfer
-            else if (value === "BankTransfer")
-            {
-                digital.style.display = "block";
-                bank.style.display = "block";
-            }
-
-
-            // Reset Cash fields when not Cash
-            if (value !== "Cash")
-            {
+            if (value !== "Cash") {
                 paidInput.value = "";
                 changeInput.value = "";
             }
         }
 
-
-        method.addEventListener(
-            "change",
-            changePaymentType
-        );
-
-
+        method.addEventListener("change", changePaymentType);
         changePaymentType();
 
-
-        // ==========================================
-        // Cash Change Calculation
-        // ==========================================
-
-               function calculateChange()
-        {
-            const amount =
-                parseFloat(amountInput.value) || 0;
-
-            const paid =
-                parseFloat(paidInput.value) || 0;
-
-            if (paid <= 0)
-            {
-                changeInput.value = "";
-                return;
-            }
-
-            const change =
-                paid - amount;
-
-            changeInput.value =
-                change >= 0
-                    ? change.toFixed(2)
-                    : "0.00";
+        function calculateChange() {
+            const amount = parseFloat(amountInput.value) || 0;
+            const paid = parseFloat(paidInput.value) || 0;
+            if (paid <= 0) { changeInput.value = ""; return; }
+            const change = paid - amount;
+            changeInput.value = change >= 0 ? change.toFixed(2) : "0.00";
         }
 
-        paidInput.addEventListener(
-            "input",
-            calculateChange
-        );
+        paidInput.addEventListener("input", calculateChange);
 
-
-        // ==========================================
-        // Prevent Cash Underpayment
-        // ==========================================
-
-        document
-            .querySelector("form")
-            .addEventListener(
-                "submit",
-                function (e)
-                {
-                    if (method.value === "Cash")
-                    {
-                        const amount =
-                            parseFloat(
-                                amountInput.value
-                            ) || 0;
-
-                        const paid =
-                            parseFloat(
-                                paidInput.value
-                            ) || 0;
-
-
-                        if (paid < amount)
-                        {
-                            e.preventDefault();
-
-                            alert(
-                                "Customer Paid Amount cannot be less than Total Amount."
-                            );
-
-                            paidInput.focus();
-
-                            return;
-                        }
-                    }
+        document.getElementById("payForm").addEventListener("submit", function (e) {
+            if (method.value === "Cash") {
+                const amount = parseFloat(amountInput.value) || 0;
+                const paid = parseFloat(paidInput.value) || 0;
+                if (paid < amount) {
+                    e.preventDefault();
+                    alert("Customer Paid Amount cannot be less than Total Amount.");
+                    paidInput.focus();
                 }
-            );
-
+            }
+        });
     </script>
 }

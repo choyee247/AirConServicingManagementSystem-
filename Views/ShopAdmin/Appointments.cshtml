@@ -1,0 +1,105 @@
+﻿@{
+    ViewData["Title"] = "Appointments";
+    Layout = "~/Views/Shared/_ShopAdminLayout.cshtml";
+    var list = Model as List<AirConServicingManagementSystem.Models.Appointment> ?? new();
+    var groups = ViewBag.Groups as List<AirConServicingManagementSystem.Models.TechnicianGroup> ?? new();
+    string? status = ViewBag.Status;
+    DateTime? date = ViewBag.Date;
+}
+
+<div class="sa-card">
+    <div class="sa-title">
+        <i class="fas fa-calendar-check"></i> Appointments (@list.Count)
+        <a asp-controller="Appointment" asp-action="Create" class="sa-btn sa-btn-success"
+           style="margin-left:auto; font-size:.85rem;">
+            <i class="fas fa-plus"></i> New
+        </a>
+    </div>
+    <form method="get" class="sa-filter">
+        <div>
+            <label class="sa-label">Status</label>
+            <select name="status" class="sa-select">
+                <option value="">All</option>
+                @foreach (var s in new[] { "Pending", "Assigned", "In Progress", "Completed", "Cancelled" })
+                {
+                    <option value="@s" selected="@(status == s)">@s</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="sa-label">Date</label>
+            <input name="date" type="date" value="@(date?.ToString("yyyy-MM-dd"))" class="sa-input" />
+        </div>
+        <div style="display:flex; gap:.5rem;">
+            <button class="sa-btn"><i class="fas fa-filter"></i> Filter</button>
+            <a asp-action="Appointments" class="sa-btn sa-btn-outline">Clear</a>
+        </div>
+    </form>
+</div>
+
+<div class="sa-card">
+    <div class="sa-table-wrap">
+        <table class="sa-table">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Group</th>
+                    <th>Status</th>
+                    <th>Assign Group</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (list.Any())
+                {   
+                    foreach (var a in list)
+                    {
+                        string cls = a.Status == "Completed" ? "sa-badge-success"
+                        : a.Status == "Pending" ? "sa-badge-warning"
+                        : a.Status == "In Progress" ? "sa-badge-primary"
+                        : a.Status == "Cancelled" ? "sa-badge-danger" : "sa-badge-secondary";
+                        <tr>
+                            <td>
+                                <div style="font-weight:600;">@a.Customer?.Name</div>
+                                <small style="color:#8ba3ae;">@a.Customer?.Phone</small>
+                            </td>
+                            <td><small>@a.ScheduledDate.ToString("dd MMM")<br />@a.ScheduledDate.ToString("hh:mm tt")</small></td>
+                            <td>
+                                @if (a.Group != null)
+                                {
+                                    <span class="sa-badge sa-badge-primary">@a.Group.GroupName</span>
+                                }
+                                else
+                                {
+
+                                    <span class="sa-badge sa-badge-danger">No Group</span>
+                                }
+                            </td>
+                         
+                            <td><span class="sa-badge @cls">@a.Status</span></td>
+                            <td>
+                                <form asp-controller="Appointment" asp-action="AssignGroup" method="post" class="d-flex gap-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="appointmentId" value="@a.AppointmentId" />
+                                    <select name="groupId" class="sa-select"
+                                            style="min-width:130px; padding:.25rem .4rem; font-size:.78rem;">
+                                        <option value="">— Unassigned —</option>
+                                        @foreach (var g in groups)
+                                        {
+                                            <option value="@g.GroupId" selected="@(a.GroupId == g.GroupId)">@g.GroupName</option>
+                                        }
+                                    </select>
+                                    <button class="sa-btn sa-btn-sm sa-btn-success"><i class="fas fa-check"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="8" class="sa-empty">No appointments</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

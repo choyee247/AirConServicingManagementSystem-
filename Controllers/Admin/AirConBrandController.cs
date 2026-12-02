@@ -31,19 +31,22 @@ namespace AirConServicingManagementSystem.Controllers
             return View();
         }
 
-        // POST: Create Brand
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateBrand([Bind("BrandName,Description,IsActive")] AirConBrand brand)
+        public async Task<IActionResult> CreateBrand([Bind("BrandName")] AirConBrand brand)
         {
+            if (string.IsNullOrWhiteSpace(brand.BrandName))
+                return Json(new { success = false, message = "Brand name is required." });
+
             if (ModelState.IsValid)
             {
                 brand.CreatedAt = DateTime.Now;
+                //brand.IsActive = true;
                 _context.Add(brand);
                 await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Brands));
+                return Json(new { success = true, id = brand.Id, name = brand.BrandName });
             }
-            return View(brand);
+            return Json(new { success = false, message = "Invalid input." });
         }
 
         // GET: Edit Brand

@@ -1,25 +1,28 @@
 ﻿@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
 
+@{
+    var username = HttpContextAccessor.HttpContext?.Session.GetString("Username") ?? "";
+    var role = HttpContextAccessor.HttpContext?.Session.GetString("UserRole") ?? "";
+    var groupName = HttpContextAccessor.HttpContext?.Session.GetString("TechnicianGroupName") ?? "";
+    var shopName = HttpContextAccessor.HttpContext?.Session.GetString("ShopName") ?? "";
+    var initial = string.IsNullOrEmpty(groupName) ? "?" : groupName.Substring(0, 1).ToUpper();
+}
+
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
     <title>@ViewData["Title"] - Technician Panel</title>
     <link rel="icon" type="image/png" href="~/images/NewAClogo.png" />
-
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/fontawesome/css/all.min640.css" />
-
     <style>
-
         :root {
             --primary: #2c8c99;
             --dark: #1f6b75;
-            --sidebar-width: 260px;
-            --sidebar-collapsed: 75px;
+            --sidebar-width: 210px;
+            --sidebar-collapsed: 60px;
         }
 
         body {
@@ -27,14 +30,13 @@
             font-family: 'Segoe UI';
             background: #f4f7fb;
             overflow-x: hidden;
+            font-size: .82rem;
         }
-
-        /* ================= SIDEBAR ================= */
 
         .sidebar {
             width: var(--sidebar-width);
-            background: linear-gradient(180deg, var(--primary), var(--dark));
-            color: white;
+            background: linear-gradient(180deg,var(--primary),var(--dark));
+            color: #fff;
             height: 100vh;
             position: fixed;
             left: 0;
@@ -48,20 +50,22 @@
                 width: var(--sidebar-collapsed);
             }
 
-        /* HEADER */
         .sidebar-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 15px;
+            padding: 10px 12px;
             border-bottom: 1px solid rgba(255,255,255,.15);
         }
 
         .logo {
-            font-weight: bold;
+            font-weight: 600;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
+            font-size: 12px;
+            overflow: hidden;
+            white-space: nowrap;
         }
 
         .sidebar.collapsed .logo span {
@@ -71,49 +75,45 @@
         .toggle-btn {
             background: rgba(255,255,255,.15);
             border: none;
-            color: white;
-            width: 35px;
-            height: 35px;
-            border-radius: 6px;
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 5px;
+            font-size: .72rem;
         }
 
-        /* MENU */
         .nav-menu {
             list-style: none;
-            padding: 10px;
+            padding: 6px;
             margin: 0;
         }
 
-        .nav-link,
-        .submenu-toggle {
+        .nav-link, .submenu-toggle {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 12px 14px;
+            gap: 9px;
+            padding: 8px 10px;
             color: rgba(255,255,255,.92);
             text-decoration: none;
-            border-radius: 10px;
+            border-radius: 8px;
             transition: .25s;
             cursor: pointer;
+            font-size: 12px;
         }
 
-            .nav-link:hover,
-            .nav-link.active,
-            .submenu-toggle:hover {
+            .nav-link:hover, .nav-link.active, .submenu-toggle:hover {
                 background: rgba(255,255,255,.18);
                 color: #fff;
             }
 
-        .sidebar.collapsed .nav-text,
-        .sidebar.collapsed .link-text {
+        .sidebar.collapsed .nav-text, .sidebar.collapsed .link-text {
             display: none;
         }
 
-        /* SUBMENU */
         .has-submenu .submenu {
             display: none;
-            padding-left: 12px;
-            margin-top: 5px;
+            padding-left: 8px;
+            margin-top: 3px;
         }
 
         .has-submenu.open .submenu {
@@ -127,13 +127,14 @@
         .submenu a {
             display: flex;
             align-items: center;
-            gap: 10px;
-            padding: 10px 12px;
-            margin-bottom: 5px;
-            border-radius: 8px;
+            gap: 8px;
+            padding: 6px 10px;
+            margin-bottom: 3px;
+            border-radius: 6px;
             text-decoration: none;
             color: rgba(255,255,255,.85);
             transition: .25s;
+            font-size: 11px;
         }
 
             .submenu a:hover {
@@ -144,16 +145,11 @@
         .submenu-icon {
             margin-left: auto;
             transition: .3s;
+            font-size: 9px;
         }
 
         .has-submenu.open .submenu-icon {
             transform: rotate(180deg);
-        }
-
-        /* ================= MAIN ================= */
-
-        .app {
-            display: flex;
         }
 
         .main {
@@ -162,91 +158,126 @@
             transition: .3s;
             min-width: 0;
             overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
         .sidebar.collapsed ~ .main {
             margin-left: var(--sidebar-collapsed);
         }
 
-        /* HEADER */
         .header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 12px 18px;
+            padding: 8px 14px;
             background: #fff;
             border-bottom: 1px solid #eee;
-            flex-wrap: wrap;
             z-index: 999;
             position: sticky;
-            gap: 10px;
+            top: 0;
+            gap: 6px;
         }
 
-            .header h5 {
+            .header h7 {
                 margin: 0;
-                font-weight: 700;
+                font-size: .88rem;
+                font-weight: 600;
             }
-        /* CONTENT */
-/*         .content {
-            padding: 20px;
-        } */
+
+        .group-badge {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            background: linear-gradient(135deg, var(--primary), var(--dark));
+            color: #fff;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+        }
 
         .card-box {
-            /* background: #fff; */
-            padding: 22px;
-            border-radius: 16px;
-            box-shadow: 0 6px 20px rgba(0,0,0,.05);
+            padding: 8px;
+            border-radius: 12px;
+          /*   box-shadow: 0 3px 12px rgba(0,0,0,.04); */
         }
 
         .header-right {
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 8px;
             margin-left: auto;
         }
+
         .footer {
             background: #fff;
             border-top: 1px solid #eee;
-            text-align: center;
-            padding: 10px;
-            position: sticky;
-            bottom: 0;
-        }
-/* 
-        .dropdown-menu {
-            width: 350px;
-            max-height: 450px;
-            overflow-y: auto;
-        }
- */
-
-        .dropdown-item {
-            white-space: normal;
+            padding: 10px 14px;
+            margin-top: auto;
         }
 
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 11px;
+            color: #6a7f92;
+        }
 
-            .dropdown-item:hover {
-                background: #f1f8f9;
+            .footer-content .brand {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                font-weight: 500;
+                color: #2c8c99;
             }
 
-        /* ==========================================
-           USER MENU
-        ========================================== */
+            .footer-content .copyright {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
+
+                .footer-content .copyright i {
+                    color: #2c8c99;
+                }
+
+            .footer-content a {
+                color: #2c8c99;
+                text-decoration: none;
+                font-weight: 500;
+            }
+
+                .footer-content a:hover {
+                    text-decoration: underline;
+                }
+
+        @@media (max-width: 768px) {
+            .footer-content {
+                flex-direction: column;
+                text-align: center;
+                gap: 4px;
+            }
+        }
 
         .user-box {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 6px;
             border: none;
             background: transparent;
-            padding: 5px 8px;
-            border-radius: 10px;
+            padding: 3px 6px;
+            border-radius: 8px;
             cursor: pointer;
             text-align: left;
         }
 
             .user-box:hover {
-                background: rgba(44, 140, 153, 0.08);
+                background: rgba(44,140,153,.08);
             }
 
             .user-box::after {
@@ -254,107 +285,93 @@
             }
 
         .user-arrow {
-            margin-left: 4px;
+            margin-left: 2px;
             color: #71808d;
-            font-size: 0.7rem;
-            transition: transform 0.2s ease;
+            font-size: .6rem;
+            transition: transform .2s;
         }
 
         .user-box.show .user-arrow {
             transform: rotate(180deg);
         }
 
-
-        /* ==========================================
-           USER DROPDOWN
-        ========================================== */
-
         .user-dropdown {
-            min-width: 190px;
-            margin-top: 8px !important;
-            padding: 7px;
-            border: 1px solid rgba(44, 140, 153, 0.12);
-            border-radius: 12px;
+            min-width: 160px;
+            margin-top: 6px !important;
+            padding: 5px;
+            border: 1px solid rgba(44,140,153,.12);
+            border-radius: 10px;
             background: #fff;
-            box-shadow: 0 8px 25px rgba(44, 140, 153, 0.12);
+            box-shadow: 0 6px 20px rgba(44,140,153,.1);
         }
 
             .user-dropdown .dropdown-item {
                 display: flex;
                 align-items: center;
-                gap: 10px;
-                padding: 9px 11px;
-                border-radius: 8px;
+                gap: 8px;
+                padding: 6px 9px;
+                border-radius: 6px;
                 color: #24323d;
-                font-size: 0.82rem;
-                font-weight: 600;
+                font-size: .72rem;
+                font-weight: 400;
             }
 
                 .user-dropdown .dropdown-item i {
-                    width: 18px;
+                    width: 15px;
                     text-align: center;
                     color: #2c8c99;
+                    font-size: .75rem;
                 }
 
                 .user-dropdown .dropdown-item:hover {
                     color: #2c8c99;
-                    background: rgba(44, 140, 153, 0.08);
+                    background: rgba(44,140,153,.08);
                 }
 
-            .user-dropdown .logout-item {
+            .user-dropdown .logout-item, .user-dropdown .logout-item i {
                 color: #dc3545;
             }
 
-                .user-dropdown .logout-item i {
-                    color: #dc3545;
-                }
-
                 .user-dropdown .logout-item:hover {
                     color: #dc3545;
-                    background: rgba(220, 53, 69, 0.08);
+                    background: rgba(220,53,69,.08);
                 }
 
             .user-dropdown .dropdown-divider {
-                margin: 5px 0;
-                border-color: rgba(44, 140, 153, 0.08);
+                margin: 3px 0;
+                border-color: rgba(44,140,153,.08);
             }
-        /* ================= USER FOOTER ================= */
-
-        .sidebar-user {
-            position: absolute;
-            bottom: 0;
-            width: 100%;
-            padding: 15px;
-            border-top: 1px solid rgba(255,255,255,.15);
-            background: rgba(0,0,0,.15);
-        }
 
         .avatar {
-            width: 36px;
-            height: 36px;
+            width: 28px;
+            height: 28px;
             border-radius: 50%;
             background: #2c8c99;
             color: #fff;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: bold;
+            font-weight: 600;
+            font-size: .72rem;
         }
 
-        .user-box {
-            display: flex;
-            align-items: center;
-            gap: 8px;
+        .user-info .fw-bold {
+            font-size: .72rem;
+            font-weight: 500;
         }
-        /* ================= MOBILE ================= */
+
+        .user-info small {
+            font-size: .6rem;
+        }
 
         .mobile-toggle {
             display: none;
             background: var(--primary);
-            color: white;
+            color: #fff;
             border: none;
-            padding: 8px 12px;
-            border-radius: 8px;
+            padding: 5px 9px;
+            border-radius: 6px;
+            font-size: .72rem;
         }
 
         .sidebar-backdrop {
@@ -366,9 +383,8 @@
         }
 
         @@media (max-width: 991px) {
-
             .sidebar {
-                left: -260px;
+                left: -210px;
             }
 
                 .sidebar.open {
@@ -389,404 +405,159 @@
         }
 
         .notification-dropdown {
-            width: 350px;
-            max-height: 450px;
+            width: 300px;
+            max-height: 400px;
             overflow-y: auto;
+            font-size: .75rem;
         }
-
 
             .notification-dropdown .dropdown-item {
                 white-space: normal;
+                font-size: .72rem;
+                padding: 6px 9px;
             }
-
 
                 .notification-dropdown .dropdown-item:hover {
                     background: #f0f8fa;
                 }
-
     </style>
     @RenderSection("Styles", required: false)
-
 </head>
-
 <body>
-
     <div class="sidebar-backdrop" id="backdrop"></div>
 
     <div class="sidebar" id="sidebar">
-
-        <!-- HEADER -->
         <div class="sidebar-header">
             <div class="logo">
-                <i class="fas fa-tools"></i>
-                <span>Technician</span>
+                <i class="fas fa-users-cog"></i>
+                <span>@(string.IsNullOrEmpty(groupName) ? "Technician" : groupName)</span>
             </div>
-
-            <button class="toggle-btn" id="toggleBtn">
-                <i class="fas fa-bars"></i>
-            </button>
+            <button class="toggle-btn" id="toggleBtn"><i class="fas fa-bars"></i></button>
         </div>
 
-        <!-- MENU -->
         <ul class="nav-menu">
-
             <li>
-                <a href="@Url.Action("Dashboard", "TechnicianService")" @* href="/TechnicianService/Dashboard"  *@
-                class="nav-link">
+                <a asp-controller="TechnicianService" asp-action="Dashboard" class="nav-link">
                     <i class="fas fa-home"></i>
                     <span class="link-text">Dashboard</span>
                 </a>
             </li>
-
-            <!-- CUSTOMER & UNITS -->
-            <li class="has-submenu">
-
-                <a class="submenu-toggle">
-                    <i class="fa-solid fa-user-plus"></i>
-                    <span class="link-text">Customer & Units</span>
-                    <i class="fa-solid fa-chevron-down submenu-icon"></i>
-                </a>
-
-                <ul class="submenu">
-
-                    <li>
-                        <a asp-controller="Customer" asp-action="Index">
-                            <i class="fa-solid fa-users"></i>
-                            <span class="link-text"> Customers</span>
-                        </a>
-                    </li>
-                   
-                    <li>
-                        <a asp-controller="Customer" asp-action="Create">
-                            <i class="fa-solid fa-user-plus"></i>
-                            <span class="link-text">Add Customer</span>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a asp-controller="AirConBrand" asp-action="Brands">
-                            <i class="fa-solid fa-tags"></i>
-                            <span class="link-text">Brands</span>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a asp-controller="AirConModel" asp-action="Models">
-                            <i class="fa-solid fa-cubes"></i>
-                            <span class="link-text"> Models</span>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a asp-controller="AirConUnit" asp-action="Index">
-                            <i class="fa-solid fa-wind"></i>
-                            <span class="link-text">Units</span>
-                        </a>
-                    </li>
-
-                </ul>
-            </li>
             <li>
-                <a href="@Url.Action("Index", "Appointment")" @* href="/Appointment/Index" *@ class="nav-link">
+                <a asp-controller="Appointment" asp-action="Index" class="nav-link">
                     <i class="fas fa-calendar-check"></i>
-                    <span class="link-text">My Appointments</span>
+                    <span class="link-text">My Jobs</span>
                 </a>
             </li>
             <li>
-                <a href="@Url.Action("Assigned", "TechnicianService")" @* href="/TechnicianService/Assigned" *@ class="nav-link">
-                    <i class="fas fa-clipboard-list"></i>
-                    <span class="link-text">Assigned Jobs</span>
+                <a asp-controller="TechnicianService" asp-action="TeamMembers" class="nav-link">
+                    <i class="fas fa-user-friends"></i>
+                    <span class="link-text">Team Members</span>
                 </a>
             </li>
-
-           @*  <li>
-                <a href="/TechnicianService/Accepted" class="nav-link">
-                    <i class="fas fa-check-circle"></i>
-                    <span class="nav-text">Accept / Cancel</span>
-                </a>
-            </li> *@
-            <li class="has-submenu">
-
+            @* <li class="has-submenu">
                 <a class="submenu-toggle">
-                    <i class="fa-solid fa-screwdriver-wrench"></i>
-                    <span class="link-text">Service</span>
-                    <i class="fa-solid fa-chevron-down submenu-icon"></i>
+                    <i class="fas fa-users"></i>
+                    <span class="link-text">My Team</span>
+                    <i class="fas fa-chevron-down submenu-icon"></i>
                 </a>
-
                 <ul class="submenu">
-
                     <li>
-                        <a asp-controller="ServiceRequest" asp-action="Index">
-                            <i class="fa-solid fa-list"></i>
-                            <span class="link-text">My Service</span>
+                        <a asp-controller="TechnicianService" asp-action="TeamMembers">
+                            <i class="fas fa-user-friends"></i>
+                            <span class="link-text">Team Members</span>
                         </a>
                     </li>
-
-                    <li>
-                        <a asp-controller="AdminService" asp-action="Records">
-                            <i class="fa-solid fa-file-lines"></i>
-                            <span class="link-text">Service Records</span>
-                        </a>
-                    </li>
-
-                  @*   <li>
-                        <a asp-controller="AdminMaintenance" asp-action="Index">
-                            <i class="fa-solid fa-calendar-check"></i>
-                            <span class="link-text">Maintenance</span>
-                        </a>
-                    </li> *@
-
-                    @* <li>
-                        <a asp-controller="ServiceFee" asp-action="Index">
-                            <i class="fa-solid fa-money-bill-wave"></i>
-                            <span class="link-text">Service Fees</span>
-                        </a>
-                    </li> *@
-
                 </ul>
-            </li>
-          
+            </li> *@
 
-            @* <li>
-                <a href="/Payments/CashCollection" class="nav-link">
-                    <i class="fas fa-money-bill"></i>
-                    <span class="nav-text">Payments</span>
-                </a>
-            </li> *@
-            <li>
-                <a asp-controller="TechnicianService" asp-action="Reminders" class="nav-link">
-                    <i class="fas fa-bell"></i>
-                    <span class="link-text">Service Reminders</span>
-                </a>
-            </li>
+           
+
            @*  <li>
-                <a href="/Feedback/Index" class="nav-link">
-                    <i class="fa-solid fa-star"></i>
-                    <span class="nav-text">Feedback</span>
-                </a>
-            </li> *@
-            <li>
-                <a asp-controller="TechnicianService" asp-action="MySchedule" class="nav-link">
-                    <i class="fa-solid fa-calendar-days"></i>
-                    <span class="nav-text">My Schedule</span>
-                </a>
-            </li>
-            @* <li>
-                <a href="/Reminder/Index" class="nav-link">
-                    <i class="fa-solid fa-bell"></i>
-                    <span class="nav-text">Reminders</span>
-                </a>
-            </li> *@
-            <li>
-                <a href="@Url.Action("Profile", "Technicians")" class="nav-link">
-                    <i class="fa-solid fa-user-gear"></i>
+                <a asp-controller="TechnicianService" asp-action="Profile" class="nav-link">
+                    <i class="fas fa-user-gear"></i>
                     <span class="link-text">My Profile</span>
                 </a>
-
-                @* <a href="/Technicians/Profile" class="nav-link">
-                    <i class="fa-solid fa-user-gear"></i>
-                    <span class="nav-text">My Profile</span>
-                </a> *@
-            </li>
-           
+            </li> *@
         </ul>
-
-        <!-- USER -->
-        @* <div class="sidebar-user">
-            <div class="d-flex align-items-center gap-2">
-                <div class="avatar">
-                    @(HttpContextAccessor.HttpContext.Session.GetString("TechnicianName")?.Substring(0, 1))
-                </div>
-
-                <div>
-                    <div class="fw-bold text-white">
-                        @HttpContextAccessor.HttpContext.Session.GetString("TechnicianName")
-                    </div>
-                    <small class="text-white-50">Technician</small>
-                </div>
-            </div>
-        </div> *@
-
     </div>
 
-    <!-- MAIN -->
-   <div class="main">
-
-    <!-- HEADER -->
+    <div class="main">
         <div class="header">
+            <button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
 
-            <button class="mobile-toggle" id="mobileToggle">
-                <i class="fas fa-bars"></i>
-            </button>
-
-            <h5 class="mb-0 page-title">@ViewData["Title"]</h5>
+            @* <h7 class="mb-0 page-title">@ViewData["Title"]</h7> *@
 
             <div class="header-right">
-
-                <!-- DATE -->
-               @*  <div class="text-muted small d-none d-md-block">
-                    @DateTime.Now.ToString("dd MMM yyyy hh:mm tt")
-                </div> *@
-
-                <!-- NOTIFICATION -->
-
-                <div class="dropdown me-3">
-
-
-                    <button type="button"
-                            class="btn position-relative"
-                            data-bs-toggle="dropdown">
-
-                        <i class="fas fa-bell fa-lg"></i>
-
-                        <span id="notificationCount"
-                              class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                            0
-                        </span>
-
+                <div class="dropdown me-2">
+                    <button type="button" class="btn btn-sm position-relative p-1" data-bs-toggle="dropdown">
+                        <i class="fas fa-bell" style="font-size:.85rem;"></i>
+                        <span id="notificationCount" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:.55rem;">0</span>
                     </button>
-
-
-
-
-                    <ul class="dropdown-menu dropdown-menu-end notification-dropdown"
-                        id="notificationList">
-
-
-                        <!-- Javascript Load -->
-
+                    <ul class="dropdown-menu dropdown-menu-end notification-dropdown" id="notificationList">
+                        <li><span class="dropdown-item text-muted">Loading...</span></li>
+                        <li><hr class="dropdown-divider"></li>
                         <li>
-                            <span class="dropdown-item text-muted">
-                                Loading...
-                            </span>
-                        </li>
-
-
-                        <li>
-                            <hr class="dropdown-divider">
-                        </li>
-
-
-                        <li>
-
-                            <a class="dropdown-item text-center text-primary"
-                               asp-controller="Notification"
-                               asp-action="Index">
-
-                                <i class="fas fa-list me-2"></i>
-
-                                View All Notifications
-
+                            <a class="dropdown-item text-center text-primary" asp-controller="Notification" asp-action="Index">
+                                <i class="fas fa-list me-2"></i> View All Notifications
                             </a>
-
                         </li>
-
-
                     </ul>
-
-
                 </div>
 
-                <!-- USER MENU -->
                 <div class="dropdown">
-
-                    <button type="button"
-                            class="user-box dropdown-toggle"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false">
-
-                        <div class="avatar">
-                            @{
-                                var techName = HttpContextAccessor.HttpContext?
-                                .Session.GetString("TechnicianName");
-
-                                if (!string.IsNullOrEmpty(techName))
-                                {
-                                    @techName.Substring(0, 1).ToUpper()
-                                }
-                            }
+                    <button type="button" class="user-box dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <div class="avatar">@initial</div>
+                        <div class="user-info d-none d-sm-block">
+                           @*  <div class="fw-bold">@groupName</div> *@
+                            <small class="text-muted">@username</small>
                         </div>
-
-                        <div class="user-info">
-
-                            <div class="fw-bold">
-                            
-                                @HttpContextAccessor.HttpContext.Session.GetString("TechnicianName")
-
-                            </div>
-
-                            <small class="text-muted">
-                                @HttpContextAccessor.HttpContext.Session.GetString("TechnicianRole") - Technician
-                            </small>
-
-                        </div>
-
                         <i class="fas fa-chevron-down user-arrow"></i>
-
                     </button>
 
-
-                    <!-- USER DROPDOWN -->
                     <ul class="dropdown-menu dropdown-menu-end user-dropdown">
-
-                        <!-- Profile -->
                         <li>
-                            <a asp-controller="Technicians"
-                               asp-action="Profile"
-                               class="dropdown-item">
-
+                            <a asp-controller="TechnicianService" asp-action="Profile" class="dropdown-item">
                                 <i class="fas fa-user-circle"></i>
-
                                 <span>Profile</span>
-
                             </a>
                         </li>
-
-
+                        <li><hr class="dropdown-divider"></li>
                         <li>
-                            <hr class="dropdown-divider">
-                        </li>
-
-
-                        <!-- Logout -->
-                        <li>
-
-                            <a asp-controller="Login"
-                               asp-action="Logout"
-                               class="dropdown-item logout-item">
-
+                            <a asp-controller="Login" asp-action="Logout" class="dropdown-item logout-item">
                                 <i class="fas fa-sign-out-alt"></i>
-
                                 <span>Logout</span>
-
                             </a>
-
                         </li>
-
                     </ul>
-
                 </div>
-
             </div>
-
         </div>
 
-        <!-- CONTENT -->
         <div class="content">
             <div class="card-box">
                 @RenderBody()
             </div>
         </div>
 
-        <!-- FOOTER -->
-     @*    <footer class="footer">
-            © @DateTime.Now.Year AirCon System
-        </footer> *@
-
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="brand">
+                    <i class="fas fa-snowflake"></i>
+                    <span>AirCon Servicing Management System</span>
+                </div>
+                <div class="copyright">
+                    <i class="fas fa-code"></i>
+                    <span>Developed by <a href="#" target="_blank">D.I.S Technology Co., Ltd.</a></span>
+                </div>
+                <div class="copyright">
+                    <i class="far fa-copyright"></i>
+                    <span>@DateTime.Now.Year All Rights Reserved</span>
+                </div>
+            </div>
+        </footer>
     </div>
 
     <script>
-
         document.querySelectorAll('.submenu-toggle').forEach(menu => {
             menu.addEventListener('click', function () {
                 this.closest('.has-submenu').classList.toggle('open');
@@ -796,9 +567,7 @@
         const sidebar = document.getElementById("sidebar");
         const backdrop = document.getElementById("backdrop");
 
-        document.getElementById("toggleBtn").onclick = () => {
-            sidebar.classList.toggle("collapsed");
-        };
+        document.getElementById("toggleBtn").onclick = () => sidebar.classList.toggle("collapsed");
 
         document.getElementById("mobileToggle").onclick = () => {
             sidebar.classList.add("open");
@@ -810,202 +579,46 @@
             backdrop.classList.remove("show");
         };
 
-        // ===============================
-        // Notification Count
-        // ===============================
-
-        function loadNotificationCount()
-        {
-
+        function loadNotificationCount() {
             fetch('/Notification/Count')
-
-            .then(response => response.json())
-
-            .then(data => {
-
-                document.getElementById(
-                    "notificationCount"
-                ).innerHTML = data;
-
-
-                if(data == 0)
-                {
-                    document.getElementById(
-                    "notificationCount"
-                    ).style.display="none";
-                }
-                else
-                {
-                    document.getElementById(
-                    "notificationCount"
-                    ).style.display="block";
-                }
-
-
-            });
-
-
-        }
-
-
-
-
-
-        // ===============================
-        // Notification List
-        // ===============================
-
-        function loadNotificationList()
-        {
-
-
-        fetch('/Notification/Latest')
-
-        .then(response => response.json())
-
-        .then(data => {
-
-
-            let html = "";
-
-
-
-            if(data.length == 0)
-            {
-
-                html = `
-
-                <li>
-                    <span class="dropdown-item text-muted">
-                        No Notification
-                    </span>
-                </li>
-
-                `;
-
-            }
-            else
-            {
-
-
-                data.forEach(x=>{
-
-
-                          html += `
-
-
-        <li>
-
-        <a class="dropdown-item
-        ${x.isRead ? '' : 'fw-bold'}"
-
-        href="/Notification/Read?id=${x.id}">
-
-
-        <div>
-
-        <i class="fas fa-bell text-primary me-2"></i>
-
-        ${x.title}
-
-        </div>
-
-
-        <small class="text-muted">
-
-        ${x.message}
-
-        <br>
-
-        ${x.created}
-
-        </small>
-
-
-        </a>
-
-        </li>
-
-
-        <hr class="dropdown-divider">
-
-
-        `;
-
-
-
+                .then(r => r.json())
+                .then(data => {
+                    const badge = document.getElementById("notificationCount");
+                    badge.innerHTML = data;
+                    badge.style.display = data == 0 ? "none" : "block";
                 });
-
-
-            }
-
-
-
-               document.getElementById(
-        "notificationList"
-        ).innerHTML =
-        html +
-
-        `
-        <li>
-        <hr class="dropdown-divider">
-        </li>
-
-        <li>
-
-        <a class="dropdown-item text-center text-primary"
-        href="/Notification/Index">
-
-        <i class="fas fa-list me-2"></i>
-
-        View All Notifications
-
-        </a>
-
-        </li>
-
-        `;
-
-
-
-        });
-
-
-
         }
 
-
-
-
-        // Load
+        function loadNotificationList() {
+            fetch('/Notification/Latest')
+                .then(r => r.json())
+                .then(data => {
+                    let html = "";
+                    if (data.length == 0) {
+                        html = `<li><span class="dropdown-item text-muted">No Notification</span></li>`;
+                    } else {
+                        data.forEach(x => {
+                            html += `<li><a class="dropdown-item ${x.isRead ? '' : 'fw-bold'}" href="/Notification/Read?id=${x.id}">
+                                <div><i class="fas fa-bell text-primary me-2"></i>${x.title}</div>
+                                <small class="text-muted">${x.message}<br>${x.created}</small>
+                            </a></li><hr class="dropdown-divider">`;
+                        });
+                    }
+                    document.getElementById("notificationList").innerHTML = html + `
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-center text-primary" href="/Notification/Index">
+                            <i class="fas fa-list me-2"></i> View All Notifications</a></li>`;
+                });
+        }
 
         loadNotificationCount();
-
         loadNotificationList();
-
-
-
-
-        // Refresh every 10 seconds
-
-        setInterval(
-        loadNotificationCount,
-        10000
-        );
-
-
-        setInterval(
-        loadNotificationList,
-        10000
-        );
-
-
+        setInterval(loadNotificationCount, 10000);
+        setInterval(loadNotificationList, 10000);
     </script>
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    
-
     @RenderSection("Scripts", required: false)
 </body>
 </html>

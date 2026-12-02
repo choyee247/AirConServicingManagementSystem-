@@ -22,6 +22,8 @@ public partial class Warranty
 
     public bool IsActive { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("AirConId")]
     [InverseProperty("Warranty")]
     public virtual AirConUnit AirCon { get; set; } = null!;

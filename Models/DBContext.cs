@@ -63,6 +63,8 @@ public partial class DBContext : DbContext
 
     public virtual DbSet<ServiceTechnician> ServiceTechnicians { get; set; }
 
+    public virtual DbSet<Shop> Shops { get; set; }
+
     public virtual DbSet<TbStateDivision> TbStateDivisions { get; set; }
 
     public virtual DbSet<TbTownship> TbTownships { get; set; }
@@ -70,6 +72,8 @@ public partial class DBContext : DbContext
     public virtual DbSet<Technician> Technicians { get; set; }
 
     public virtual DbSet<TechnicianBonuse> TechnicianBonuses { get; set; }
+
+    public virtual DbSet<TechnicianGroup> TechnicianGroups { get; set; }
 
     public virtual DbSet<TechnicianSchedulePlan> TechnicianSchedulePlans { get; set; }
 
@@ -145,7 +149,11 @@ public partial class DBContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Appointments_Customers");
 
+            entity.HasOne(d => d.Group).WithMany(p => p.Appointments).HasConstraintName("FK_Appointments_TechnicianGroups");
+
             entity.HasOne(d => d.ParentAppointment).WithMany(p => p.InverseParentAppointment).HasConstraintName("FK_Appointments_ParentAppointment");
+
+            entity.HasOne(d => d.Shop).WithMany(p => p.Appointments).HasConstraintName("FK_Appointments_Shops");
 
             entity.HasOne(d => d.Technician).WithMany(p => p.Appointments).HasConstraintName("FK_Appointments_Technicians");
         });
@@ -330,6 +338,8 @@ public partial class DBContext : DbContext
 
             entity.HasOne(d => d.ServiceRequest).WithMany(p => p.ServiceRecords).HasConstraintName("FK_ServiceRecords_ServiceRequests");
 
+            entity.HasOne(d => d.Shop).WithMany(p => p.ServiceRecords).HasConstraintName("FK_ServiceRecords_Shops");
+
             entity.HasOne(d => d.Technician).WithMany(p => p.ServiceRecords)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ServiceRecords_Technicians");
@@ -376,6 +386,7 @@ public partial class DBContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.PaymentStatus).HasDefaultValue("Unpaid");
             entity.Property(e => e.RequestedAt).HasDefaultValueSql("(getdate())");
+            entity.Property(e => e.ServiceType).HasDefaultValue("Normal");
             entity.Property(e => e.Status).HasDefaultValue("Pending");
 
             entity.HasOne(d => d.Appointment).WithMany(p => p.ServiceRequests).HasConstraintName("FK_ServiceRequests_Appointments");
@@ -399,6 +410,16 @@ public partial class DBContext : DbContext
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
         });
 
+        modelBuilder.Entity<Shop>(entity =>
+        {
+            entity.HasKey(e => e.ShopId).HasName("PK__Shops__67C557C9A085CAAC");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MaxGroupAccounts).HasDefaultValue(3);
+            entity.Property(e => e.MaxMembersPerGroup).HasDefaultValue(5);
+        });
+
         modelBuilder.Entity<TbTownship>(entity =>
         {
             entity.Property(e => e.TownshipEn).IsFixedLength();
@@ -414,6 +435,10 @@ public partial class DBContext : DbContext
             entity.Property(e => e.IsAvailable).HasDefaultValue(true);
             entity.Property(e => e.JoinDate).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.TechnicianRole).HasDefaultValue("Technician");
+
+            entity.HasOne(d => d.Group).WithMany(p => p.Technicians).HasConstraintName("FK_Technicians_TechnicianGroups");
+
+            entity.HasOne(d => d.Shop).WithMany(p => p.Technicians).HasConstraintName("FK_Technicians_Shops");
         });
 
         modelBuilder.Entity<TechnicianBonuse>(entity =>
@@ -427,6 +452,18 @@ public partial class DBContext : DbContext
             entity.HasOne(d => d.Technician).WithMany(p => p.TechnicianBonuses)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__Technicia__Techn__5BE2A6F2");
+        });
+
+        modelBuilder.Entity<TechnicianGroup>(entity =>
+        {
+            entity.HasKey(e => e.GroupId).HasName("PK__Technici__149AF36ACE3023BD");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Shop).WithMany(p => p.TechnicianGroups)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_TechnicianGroups_Shops");
         });
 
         modelBuilder.Entity<TechnicianSchedulePlan>(entity =>
@@ -451,6 +488,10 @@ public partial class DBContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsDeleted).HasDefaultValue(false);
+
+            entity.HasOne(d => d.Group).WithMany(p => p.Users).HasConstraintName("FK_Users_TechnicianGroups");
+
+            entity.HasOne(d => d.Shop).WithMany(p => p.Users).HasConstraintName("FK_Users_Shops");
 
             entity.HasOne(d => d.Technician).WithMany(p => p.Users).HasConstraintName("FK_Users_Technicians");
         });

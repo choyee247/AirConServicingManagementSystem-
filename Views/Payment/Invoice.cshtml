@@ -1,81 +1,43 @@
 ﻿@model Payment
-
 @{
     ViewData["Title"] = "Invoice";
     Layout = null;
+    var allRecords = ViewBag.AllServiceRecords as List<ServiceRecord> ?? new List<ServiceRecord>();
+    var allUnits = allRecords.SelectMany(x => x.ServiceRecordUnits ?? new List<ServiceRecordUnit>()).ToList();
+    var allParts = allRecords.SelectMany(x => x.ServiceParts ?? new List<ServicePart>()).ToList();
+    var allExpenses = allRecords.SelectMany(x => x.ServiceExpenses ?? new List<ServiceExpense>()).ToList();
+    var allCharges = allRecords.SelectMany(x => x.ServiceCharges ?? new List<ServiceCharge>()).ToList();
 
-    var allRecords =
-        ViewBag.AllServiceRecords as List<ServiceRecord>
-        ?? new List<ServiceRecord>();
+    decimal chargeAmount = ViewBag.ChargeAmount ?? 0m;
+    decimal expenseAmount = ViewBag.ExpenseAmount ?? 0m;
+    decimal partsAmount = ViewBag.PartsAmount ?? 0m;
+    decimal totalServiceCost = ViewBag.TotalServiceCost ?? 0m;
+    decimal paidAmount = ViewBag.PaidAmount ?? 0m;
+    decimal remainingAmount = ViewBag.RemainingAmount ?? 0m;
+    decimal changeAmount = ViewBag.ChangeAmount ?? 0m;
 
-
-    var allUnits = allRecords
-        .SelectMany(x => x.ServiceRecordUnits ?? new List<ServiceRecordUnit>())
-        .ToList();
-
-
-    var allParts = allRecords
-        .SelectMany(x => x.ServiceParts ?? new List<ServicePart>())
-        .ToList();
-
-
-    var allExpenses = allRecords
-        .SelectMany(x => x.ServiceExpenses ?? new List<ServiceExpense>())
-        .ToList();
-
-
-    var allCharges = allRecords
-        .SelectMany(x => x.ServiceCharges ?? new List<ServiceCharge>())
-        .ToList();
-
-    var chargeAmount = ViewBag.ChargeAmount ?? 0m;
-    var expenseAmount = ViewBag.ExpenseAmount ?? 0m;
-    var partsAmount = ViewBag.PartsAmount ?? 0m;
-    var totalServiceCost = ViewBag.TotalServiceCost ?? 0m;
-    var paidAmount = ViewBag.PaidAmount ?? 0m;
-    var remainingAmount = ViewBag.RemainingAmount ?? 0m;
-    var changeAmount = ViewBag.ChangeAmount ?? 0m;
+    string shopName = ViewBag.ShopName as string ?? "AirCon Servicing";
+    string shopPhone = ViewBag.ShopPhone as string ?? "-";
+    string shopAddress = ViewBag.ShopAddress as string ?? "-";
 }
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="utf-8" />
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0" />
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Invoice - @Model.InvoiceNo</title>
-
-    <!-- Bootstrap -->
-    <link href="~/lib/bootstrap/dist/css/bootstrap.min5.3.3.css"
-          rel="stylesheet" />
-
-    <!-- Font Awesome -->
-    <link rel="stylesheet"
-          href="~/fontawesome/css/all.min660.css" />
-
-    <!-- Bootstrap 5.3 -->
-   @*  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet"> *@
-
-    <!-- Font Awesome 6.6.0 -->
-   @*  <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"> *@
-
-
+    <link href="~/lib/bootstrap/dist/css/bootstrap.min5.3.3.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/fontawesome/css/all.min660.css" />
     <style>
-
         :root {
-            --primary: #2c8c99;
-            --primary-dark: #23727d;
-            --primary-light: #e9f7f8;
-            --text-dark: #263238;
-            --text-muted: #6c757d;
-            --border: #e3e8eb;
-            --background: #f4f7f9;
+            --p: #2c8c99;
+            --pd: #23727d;
+            --pl: #eef7f8;
+            --tx: #2d3436;
+            --mt: #7f8c8d;
+            --bd: #e8ecef;
+            --bg: #f2f5f7;
         }
 
         * {
@@ -84,1670 +46,579 @@
 
         body {
             margin: 0;
-            padding: 30px 15px;
-            background: var(--background);
-            font-family: Arial, "Segoe UI", sans-serif;
-            color: var(--text-dark);
+            padding: 10px 6px;
+            background: var(--bg);
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: var(--tx);
+            font-size: 12px;
         }
 
-
-        /* =========================
-           PAGE WRAPPER
-        ========================= */
-
-        .invoice-page {
-            max-width: 1050px;
+        .wrap {
+            max-width: 480px;
             margin: auto;
         }
 
-
-        /* =========================
-           TOP ACTION BAR
-        ========================= */
-
-        .invoice-actions {
+        .top-bar {
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            margin-bottom: 18px;
-        }
-
-        .back-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 18px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background: white;
-            color: #495057;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: 600;
-            transition: .2s ease;
-        }
-
-        .back-btn:hover {
-            background: var(--primary);
-            color: white;
-            border-color: var(--primary);
-        }
-
-        .print-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 20px;
-            border: none;
-            border-radius: 8px;
-            background: var(--primary);
-            color: white;
-            font-weight: 600;
-            font-size: 14px;
-            transition: .2s ease;
-        }
-
-        .print-btn:hover {
-            background: var(--primary-dark);
-        }
-
-
-        /* =========================
-           INVOICE
-        ========================= */
-
-        .invoice-container {
-            background: white;
-            border-radius: 14px;
-            overflow: hidden;
-            box-shadow: 0 8px 35px rgba(0, 0, 0, .08);
-        }
-
-
-        /* =========================
-           HEADER
-        ========================= */
-
-        .invoice-header {
-            padding: 35px 40px;
-            background: linear-gradient(
-                135deg,
-                var(--primary),
-                var(--primary-dark)
-            );
-            color: white;
-
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 30px;
-        }
-
-        .company-area {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .company-logo {
-            width: 58px;
-            height: 58px;
-            border-radius: 12px;
-            background: rgba(255,255,255,.15);
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            font-size: 27px;
-        }
-
-        .company-name {
-            margin: 0;
-            font-size: 26px;
-            font-weight: 800;
-            letter-spacing: .3px;
-        }
-
-        .company-subtitle {
-            margin: 5px 0 0;
-            font-size: 13px;
-            opacity: .9;
-        }
-
-        .invoice-title {
-            text-align: right;
-        }
-
-        .invoice-title h1 {
-            margin: 0;
-            font-size: 34px;
-            font-weight: 800;
-            letter-spacing: 2px;
-        }
-
-        .invoice-title .invoice-number {
-            margin-top: 7px;
-            font-size: 14px;
-            opacity: .95;
-        }
-
-
-        /* =========================
-           META AREA
-        ========================= */
-
-        .invoice-meta {
-            padding: 22px 40px;
-            border-bottom: 1px solid var(--border);
-
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 20px;
-        }
-
-        .meta-item {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .meta-label {
-            font-size: 11px;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: .7px;
-            font-weight: 700;
-        }
-
-        .meta-value {
-            font-size: 14px;
-            font-weight: 700;
-        }
-
-        .status-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
             gap: 6px;
-
-            padding: 7px 15px;
-            border-radius: 30px;
-
-            background: var(--primary-light);
-            color: var(--primary);
-
-            font-size: 12px;
-            font-weight: 800;
-            text-transform: uppercase;
+            margin-bottom: 8px;
         }
 
-
-        /* =========================
-           BODY
-        ========================= */
-
-        .invoice-body {
-            padding: 35px 40px;
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+            border: 1px solid var(--bd);
+            background: #fff;
+            color: #576574;
+            text-decoration: none;
+            cursor: pointer;
+            transition: .2s;
         }
 
+            .btn:hover {
+                background: var(--p);
+                color: #fff;
+                border-color: var(--p);
+            }
 
-        /* =========================
-           INFORMATION CARDS
-        ========================= */
+        .btn-pri {
+            background: var(--p);
+            color: #fff;
+            border-color: var(--p);
+        }
+
+            .btn-pri:hover {
+                background: var(--pd);
+            }
+
+        .btn-pdf {
+            background: #e74c3c;
+            color: #fff;
+            border-color: #e74c3c;
+        }
+
+            .btn-pdf:hover {
+                background: #c0392b;
+            }
+
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0,0,0,.06);
+        }
+
+        .head {
+            padding: 10px 14px;
+            background: var(--p);
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .head h2 {
+                margin: 0;
+                font-size: 14px;
+                font-weight: 500;
+            }
+
+            .head .sub {
+                margin: 2px 0 0;
+                font-size: 9px;
+                opacity: .85;
+            }
+
+            .head .title {
+                text-align: right;
+            }
+
+                .head .title h1 {
+                    margin: 0;
+                    font-size: 16px;
+                    font-weight: 500;
+                    letter-spacing: 1px;
+                }
+
+                .head .title .no {
+                    margin-top: 2px;
+                    font-size: 10px;
+                    opacity: .95;
+                }
+
+        .body {
+            padding: 10px 12px;
+        }
 
         .info-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 22px;
-            margin-bottom: 35px;
-        }
-
-        .info-card {
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 22px;
-            background: #fff;
-        }
-
-        .info-card-header {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-
-            margin-bottom: 18px;
-            padding-bottom: 12px;
-
-            border-bottom: 1px solid var(--border);
-        }
-
-        .info-icon {
-            width: 34px;
-            height: 34px;
-
-            border-radius: 8px;
-
-            background: var(--primary-light);
-            color: var(--primary);
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            font-size: 15px;
-        }
-
-        .info-card-title {
-            margin: 0;
-            color: var(--primary);
-            font-size: 15px;
-            font-weight: 800;
-        }
-
-        .info-row {
-            display: flex;
-            margin-bottom: 11px;
-            font-size: 14px;
-        }
-
-        .info-row:last-child {
-            margin-bottom: 0;
-        }
-
-        .info-label {
-            width: 105px;
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-
-        .info-value {
-            flex: 1;
-            font-weight: 600;
-            color: var(--text-dark);
-        }
-
-        .invoice-action-right {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .pdf-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
             gap: 8px;
-            padding: 10px 20px;
-            border-radius: 8px;
-            background: #dc3545;
-            color: white;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: 600;
-            transition: .2s ease;
+            margin-bottom: 10px;
         }
 
-            .pdf-btn:hover {
-                background: #b02a37;
-                color: white;
+        .info {
+            border: 1px solid var(--bd);
+            border-radius: 6px;
+            padding: 8px 10px;
+        }
+
+            .info .t {
+                font-size: 9px;
+                color: var(--p);
+                text-transform: uppercase;
+                letter-spacing: .4px;
+                margin-bottom: 4px;
+                font-weight: 500;
             }
 
-        @@media (max-width: 480px) {
-            .invoice-actions
-
-        {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .invoice-action-right {
-            width: 100%;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-        }
-
-        .pdf-btn,
-        .print-btn {
-            width: 100%;
-            justify-content: center;
-        }
-
-        }
-        /* =========================
-           SECTION TITLE
-        ========================= */
-
-        .section-header {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-
-            margin-bottom: 15px;
-        }
-
-        .section-icon {
-            color: var(--primary);
-            font-size: 18px;
-        }
-
-        .section-title {
-            margin: 0;
-            font-size: 17px;
-            font-weight: 800;
-        }
-
-
-        /* =========================
-           AIRCON TABLE
-        ========================= */
-
-        .table-wrapper {
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            overflow-x: auto;
-            margin-bottom: 35px;
-        }
-
-        .invoice-table {
-            width: 100%;
-            margin: 0;
-            border-collapse: collapse;
-            min-width: 650px;
-        }
-
-        .invoice-table thead th {
-            background: var(--primary);
-            color: white;
-
-            padding: 13px 15px;
-
-            font-size: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .3px;
-
-            border: none;
-        }
-
-        .invoice-table tbody td {
-            padding: 15px;
-            border-bottom: 1px solid var(--border);
-            font-size: 13px;
-            vertical-align: middle;
-        }
-
-        .invoice-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        .invoice-table tbody tr:hover {
-            background: #f8fbfc;
-        }
-
-        .condition-badge {
-            display: inline-block;
-            padding: 5px 10px;
-            border-radius: 20px;
-
-            background: var(--primary-light);
-            color: var(--primary);
-
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-
-        /* =========================
-           PAYMENT + QR
-        ========================= */
-
-        .bottom-grid {
-            display: grid;
-            grid-template-columns: 1fr 390px;
-            gap: 35px;
-            align-items: start;
-        }
-
-        .qr-card {
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 25px;
-            text-align: center;
-        }
-
-        .qr-title {
-            margin: 0 0 7px;
-            font-size: 15px;
-            font-weight: 800;
-        }
-
-        .qr-description {
-            color: var(--text-muted);
-            font-size: 12px;
-            margin-bottom: 15px;
-        }
-
-        .qr-card img {
-            width: 125px;
-            height: 125px;
-            object-fit: contain;
-        }
-
-
-        /* =========================
-           PAYMENT SUMMARY
-        ========================= */
-
-        .payment-summary {
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            overflow: hidden;
-        }
-
-        .payment-header {
-            padding: 15px 20px;
-            background: #f7fafb;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .payment-header h5 {
-            margin: 0;
-            font-size: 15px;
-            font-weight: 800;
-        }
-
-        .payment-body {
-            padding: 20px;
-        }
-
-        .payment-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            padding: 9px 0;
-
-            font-size: 13px;
-        }
-
-        .payment-row span {
-            color: var(--text-muted);
-        }
-
-        .payment-row strong {
-            color: var(--text-dark);
-        }
-
-        .payment-divider {
-            border-top: 1px dashed #d9dfe2;
-            margin: 8px 0;
-        }
-
-        .total-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            padding-top: 12px;
-
-            font-size: 17px;
-            font-weight: 800;
-        }
-
-        .total-row span {
-            color: var(--primary);
-        }
-
-        .total-row strong {
-            color: var(--primary);
-        }
-
-        .payment-method {
-            margin-top: 15px;
-            padding: 10px;
-
-            border-radius: 8px;
-            background: var(--primary-light);
-
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            font-size: 12px;
-        }
-
-        .payment-method span {
-            color: var(--text-muted);
-        }
-
-        .payment-method strong {
-            color: var(--primary);
-        }
-
-
-        /* =========================
-           FOOTER
-        ========================= */
-
-        .invoice-footer {
-            padding: 25px 40px;
-
-            background: #f8fafb;
-            border-top: 1px solid var(--border);
-
-            text-align: center;
-        }
-
-        .thank-you {
-            margin: 0;
-            color: var(--primary);
-            font-size: 17px;
-            font-weight: 800;
-        }
-
-        .footer-text {
-            margin: 6px 0 0;
-            color: var(--text-muted);
-            font-size: 12px;
-        }
-
-        .footer-contact {
-            margin-top: 10px;
-            color: #7b858b;
-            font-size: 11px;
-        }
-
-
-        /* =========================
-           MOBILE
-        ========================= */
-
-        @@media (max-width: 768px) {
-
-            body {
-                padding: 15px 8px;
-            }
-
-            .invoice-actions {
-                gap: 10px;
-            }
-
-            .back-btn,
-            .print-btn {
-                padding: 9px 12px;
-                font-size: 12px;
-            }
-
-            .invoice-header {
-                padding: 25px 20px;
-                flex-direction: column;
-                align-items: flex-start;
-            }
-
-            .company-name {
-                font-size: 21px;
-            }
-
-            .company-logo {
-                width: 48px;
-                height: 48px;
-                font-size: 22px;
-            }
-
-            .invoice-title {
-                text-align: left;
-            }
-
-            .invoice-title h1 {
-                font-size: 28px;
-            }
-
-            .invoice-meta {
-                padding: 18px 20px;
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .invoice-body {
-                padding: 25px 18px;
-            }
-
-            .info-grid {
-                grid-template-columns: 1fr;
-                gap: 15px;
-            }
-
-            .bottom-grid {
-                grid-template-columns: 1fr;
-                gap: 20px;
-            }
-
-            .payment-summary {
-                order: -1;
-            }
-
-            .info-card {
-                padding: 18px;
-            }
-
-            .invoice-footer {
-                padding: 22px 15px;
-            }
-        }
-
-
-        /* =========================
-           SMALL MOBILE
-        ========================= */
-
-        @@media (max-width: 480px) {
-
-            .invoice-actions {
-                /* flex-direction: column; */
-                align-items: stretch;
-            }
-
-            .back-btn,
-            .print-btn {
-                justify-content: center;
-                width: 100%;
-            }
-
-            .invoice-meta {
-                grid-template-columns: 1fr;
-                gap: 13px;
-            }
-
-            .info-row {
-                display: block;
-            }
-
-            .info-label {
-                display: block;
-                width: auto;
+            .info .r {
+                display: flex;
+                gap: 6px;
+                font-size: 10.5px;
                 margin-bottom: 3px;
             }
 
-            .section-title {
-                font-size: 15px;
+                .info .r:last-child {
+                    margin-bottom: 0;
+                }
+
+            .info .l {
+                width: 52px;
+                color: var(--mt);
+                flex-shrink: 0;
             }
 
-            .payment-row {
+            .info .v {
+                flex: 1;
+                word-break: break-word;
+            }
+
+        .box-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .box {
+            border: 1px solid var(--bd);
+            border-radius: 6px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+            .box .t {
+                padding: 5px 8px;
+                background: var(--pl);
+                color: var(--p);
+                font-size: 9px;
+                text-transform: uppercase;
+                letter-spacing: .4px;
+                font-weight: 500;
+                border-bottom: 1px solid var(--bd);
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
+
+            .box .c {
+                padding: 6px 8px;
+                flex: 1;
+            }
+
+            .box .empty {
+                color: var(--mt);
+                font-size: 10px;
+                padding: 4px 0;
+            }
+
+        .unit {
+            font-size: 10px;
+            padding: 4px 0;
+            border-bottom: 1px dashed #eef1f3;
+        }
+
+            .unit:last-child {
+                border-bottom: none;
+            }
+
+            .unit .nm {
+                color: var(--p);
+                margin-bottom: 2px;
+            }
+
+            .unit .row {
+                display: flex;
+                justify-content: space-between;
+                color: var(--mt);
+                padding: 1px 0;
+            }
+
+        .itm {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            padding: 3px 0;
+            border-bottom: 1px dashed #eef1f3;
+            gap: 6px;
+        }
+
+            .itm:last-child {
+                border-bottom: none;
+            }
+
+            .itm .nm {
+                color: var(--tx);
+                flex: 1;
+                word-break: break-word;
+            }
+
+            .itm .am {
+                color: var(--p);
+                white-space: nowrap;
+            }
+
+        .sum {
+            border: 1px solid var(--bd);
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+            .sum .h {
+                padding: 6px 10px;
+                background: #f7fafb;
+                border-bottom: 1px solid var(--bd);
+                font-size: 10px;
+                color: var(--p);
+                font-weight: 500;
+                text-transform: uppercase;
+                letter-spacing: .4px;
+            }
+
+            .sum .b {
+                padding: 8px 10px;
+            }
+
+        .srow {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            font-size: 10.5px;
+        }
+
+            .srow span:first-child {
+                color: var(--mt);
+            }
+
+            .srow.total {
+                font-size: 12px;
+                font-weight: 500;
+                color: var(--p);
+                padding-top: 6px;
+                margin-top: 3px;
+                border-top: 1px dashed #d9dfe2;
+            }
+
+                .srow.total span {
+                    color: var(--p);
+                }
+
+            .srow.paid span:last-child {
+                color: #27ae60;
+            }
+
+            .srow.remain span:last-child {
+                color: #e67e22;
+            }
+
+            .srow.change span:last-child {
+                color: #8e44ad;
+            }
+
+        .meta-line {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            padding: 4px 0;
+            color: var(--mt);
+        }
+
+            .meta-line:first-of-type {
+                border-top: 1px dashed #d9dfe2;
+                margin-top: 4px;
+                padding-top: 6px;
+            }
+
+        .foot {
+            padding: 8px 14px;
+            background: #f8fafb;
+            border-top: 1px solid var(--bd);
+            text-align: center;
+        }
+
+            .foot .thanks {
+                margin: 0;
+                color: var(--p);
+                font-size: 11px;
+                font-weight: 500;
+            }
+
+            .foot .sub {
+                margin: 2px 0 0;
+                color: var(--mt);
+                font-size: 9px;
+            }
+
+        @@media (max-width: 420px) {
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .box-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .head h2 {
                 font-size: 12px;
             }
 
-            .total-row {
-                font-size: 15px;
-            }
-        }
-
-        .payment-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-            .payment-header h5 {
-                margin: 0;
-                font-size: 15px;
-                font-weight: 800;
+            .head .title h1 {
+                font-size: 14px;
             }
 
-            .payment-header small {
-                display: block;
-                margin-top: 3px;
-                color: var(--text-muted);
+            body {
                 font-size: 11px;
+                padding: 6px 4px;
             }
-
-        .payment-row i {
-            color: var(--primary);
-            width: 16px;
         }
-
-        .paid-row strong {
-            color: #198754;
-        }
-
-        .remaining-row strong {
-            color: #d97706;
-        }
-
-        .change-row strong {
-            color: #6f42c1;
-        }
-
-        .parts-section {
-            margin-top: 5px;
-        }
-
-        .parts-table td:last-child,
-        .parts-table th:last-child {
-            text-align: right;
-        }
-
-        /* =========================
-           PRINT
-        ========================= */
 
         @@media print {
-
             body {
                 padding: 0;
                 margin: 0;
-                background: white;
+                background: #fff;
+                font-size: 9px;
             }
 
-            .invoice-page {
-                max-width: none;
-            }
-
-            .invoice-actions {
+            .top-bar {
                 display: none !important;
             }
 
-            .invoice-container {
+            .wrap {
+                max-width: 100%;
+            }
+
+            .card {
                 box-shadow: none;
                 border-radius: 0;
             }
 
-            .invoice-header {
+            .head, .sum .h, .box .t, .foot {
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
 
-            .invoice-table thead th {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
+            .body {
+                padding: 6px 8px;
             }
 
-            .status-badge,
-            .condition-badge,
-            .payment-method,
-            .info-icon {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
+            .info {
+                padding: 6px 8px;
             }
 
-            .invoice-footer {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
+                .info .r {
+                    font-size: 9px;
+                    margin-bottom: 2px;
+                }
+
+                .info .l {
+                    width: 44px;
+                }
+
+            .box .t {
+                font-size: 8px;
+                padding: 4px 6px;
             }
+
+            .box .c {
+                padding: 5px 6px;
+            }
+
+            .unit {
+                font-size: 8.5px;
+                padding: 3px 0;
+            }
+
+            .itm {
+                font-size: 8.5px;
+                padding: 2px 0;
+            }
+
+            .srow {
+                font-size: 9px;
+                padding: 2px 0;
+            }
+
+                .srow.total {
+                    font-size: 10px;
+                }
 
             @@page {
-                size: A4;
-                margin: 10mm;
+                size: 80mm auto;
+                margin: 3mm;
             }
         }
-
     </style>
-
 </head>
-
-
 <body>
-
-
-    <div class="invoice-page">
-
-
-        <!-- =========================
-             ACTION BUTTONS
-        ========================= -->
-
-        <div class="invoice-actions">
-
-            <a asp-controller="ServiceRequest"
-               asp-action="Index"
-               class="back-btn">
-
-                <i class="fas fa-arrow-left"></i>
-                Back
-
-            </a>
-
-
-            <div class="invoice-action-right">
-
-                <a asp-controller="Payment"
-                   asp-action="DownloadInvoicePdf"
-                   asp-route-id="@Model.PaymentId"
-                   class="pdf-btn">
-
-                    <i class="fas fa-file-pdf"></i>
-                    Download PDF
-
-                </a>
-
-
-                <button type="button"
-                        onclick="window.print()"
-                        class="print-btn">
-
-                    <i class="fas fa-print"></i>
-                    Print
-
-                </button>
-
+    <div class="wrap">
+        <div class="top-bar">
+            <a asp-controller="ServiceRequest" asp-action="Index" class="btn"><i class="fas fa-arrow-left"></i> Back</a>
+            <div style="display:flex;gap:4px;">
+                <a asp-controller="Payment" asp-action="DownloadInvoicePdf" asp-route-id="@Model.PaymentId" class="btn btn-pdf"><i class="fas fa-file-pdf"></i> PDF</a>
+                <button type="button" onclick="window.print()" class="btn btn-pri"><i class="fas fa-print"></i> Print</button>
             </div>
-
         </div>
 
-
-        <!-- =========================
-             INVOICE CONTAINER
-        ========================= -->
-
-        <div class="invoice-container">
-
-
-            <!-- HEADER -->
-
-            <div class="invoice-header">
-
-                <div class="company-area">
-
-                    <div class="company-logo">
-
-                        <i class="fas fa-snowflake"></i>
-
-                    </div>
-
-                    <div>
-
-                        <h2 class="company-name">
-                            AirCon Servicing
-                        </h2>
-
-                        <p class="company-subtitle">
-                            Professional Air Conditioner Service
-                        </p>
-
-                    </div>
-
+        <div class="card">
+            <div class="head">
+                <div>
+                    <h2>@shopName</h2>
+                    <p class="sub">@shopPhone · @shopAddress</p>
                 </div>
-
-
-                <div class="invoice-title">
-
-                    <h1>
-                        INVOICE
-                    </h1>
-
-                    <div class="invoice-number">
-
-                        Invoice No :
-                        <strong>
-                            @Model.InvoiceNo
-                        </strong>
-
-                    </div>
-
+                <div class="title">
+                    <h1>INVOICE</h1>
+                    <div class="no">@Model.InvoiceNo</div>
                 </div>
-
             </div>
 
-
-
-            <!-- INVOICE META -->
-
-            <div class="invoice-meta">
-
-
-                <div class="meta-item">
-
-                    <span class="meta-label">
-                        Invoice Date
-                    </span>
-
-                    <span class="meta-value">
-
-                        @Model.PaymentDate?.ToString("dd MMMM yyyy")
-
-                    </span>
-
-                </div>
-
-
-                <div class="meta-item">
-
-                    <span class="meta-label">
-                        Service Date
-                    </span>
-
-                    <span class="meta-value">
-
-                        @Model.ServiceRecord.CreatedAt?.ToString("dd MMMM yyyy")
-
-                    </span>
-
-                </div>
-
-
-                <div class="meta-item">
-
-                    <span class="meta-label">
-                        Payment Status
-                    </span>
-
-                    <span class="status-badge">
-
-                        <i class="fas fa-check-circle"></i>
-
-                        @Model.PaymentStatus
-
-                    </span>
-
-                </div>
-
-
-            </div>
-
-
-
-            <!-- BODY -->
-
-            <div class="invoice-body">
-
-
-                <!-- CUSTOMER / TECHNICIAN -->
-
+            <div class="body">
                 <div class="info-grid">
-
-
-                    <!-- CUSTOMER -->
-
-                    <div class="info-card">
-
-                        <div class="info-card-header">
-
-                            <div class="info-icon">
-
-                                <i class="fas fa-user"></i>
-
-                            </div>
-
-                            <h5 class="info-card-title">
-                                Customer Information
-                            </h5>
-
-                        </div>
-
-
-                        <div class="info-row">
-
-                            <div class="info-label">
-                                Name
-                            </div>
-
-                            <div class="info-value">
-                                @Model.ServiceRecord.Customer.Name
-                            </div>
-
-                        </div>
-
-
-                        <div class="info-row">
-
-                            <div class="info-label">
-                                Phone
-                            </div>
-
-                            <div class="info-value">
-                                @Model.ServiceRecord.Customer.Phone
-                            </div>
-
-                        </div>
-
-
-                        <div class="info-row">
-
-                            <div class="info-label">
-                                Location
-                            </div>
-
-                            <div class="info-value">
-                                @Model.ServiceRecord.Customer.Address
-                            </div>
-
-                        </div>
-
+                    <div class="info">
+                        <div class="t">Customer</div>
+                        <div class="r"><div class="l">Name</div><div class="v">@Model.ServiceRecord.Customer.Name</div></div>
+                        <div class="r"><div class="l">Phone</div><div class="v">@Model.ServiceRecord.Customer.Phone</div></div>
+                        <div class="r"><div class="l">Address</div><div class="v">@Model.ServiceRecord.Customer.Address</div></div>
                     </div>
-
-
-
-                    <!-- TECHNICIAN -->
-
-                    <div class="info-card">
-
-                        <div class="info-card-header">
-
-                            <div class="info-icon">
-
-                                <i class="fas fa-user-cog"></i>
-
-                            </div>
-
-                            <h5 class="info-card-title">
-                                Technician Information
-                            </h5>
-
-                        </div>
-
-
-                        <div class="info-row">
-
-                            <div class="info-label">
-                                Name
-                            </div>
-
-                            <div class="info-value">
-                                @Model.ServiceRecord.Technician.Name
-                            </div>
-
-                        </div>
-
-
-                        <div class="info-row">
-
-                            <div class="info-label">
-                                Service Date
-                            </div>
-
-                            <div class="info-value">
-                                @Model.ServiceRecord.CreatedAt?.ToString("dd-MM-yyyy")
-                            </div>
-
-                        </div>
-
-
-                        <div class="info-row">
-
-                            <div class="info-label">
-                                Service ID
-                            </div>
-
-                            <div class="info-value">
-                                #@Model.ServiceRecord.Id
-                            </div>
-
-                        </div>
-
+                    <div class="info">
+                        <div class="t">Service</div>
+                        <div class="r"><div class="l">Date</div><div class="v">@Model.ServiceRecord.CreatedAt?.ToString("dd MMM yyyy")</div></div>
+                        <div class="r"><div class="l">Status</div><div class="v"><span class="chip">@Model.PaymentStatus</span></div></div>
+                        <div class="r"><div class="l">Method</div><div class="v">@(Model.PaymentMethod ?? "-")</div></div>
                     </div>
-
                 </div>
 
-
-
-                <!-- AIRCON DETAILS -->
-
-                <div class="section-header">
-
-                    <i class="fas fa-wind section-icon"></i>
-
-                    <h5 class="section-title">
-                        Air Conditioner Details
-                    </h5>
-
-                </div>
-
-
-                <div class="table-wrapper">
-
-                    <table class="invoice-table">
-
-                        <thead>
-
-                            <tr>
-
-                                <th>
-                                    #
-                                </th>
-
-                                <th>
-                                    Brand
-                                </th>
-
-                                <th>
-                                    Model
-                                </th>
-
-                                <th>
-                                    Capacity
-                                </th>
-
-                                <th>
-                                    Condition
-                                </th>
-
-                                <th>
-                                    Next Service
-                                </th>
-
-                            </tr>
-
-                        </thead>
-
-
-                        <tbody>
-
-                            @{
-                                var no = 1;
+                <div class="box-grid">
+                    <div class="box">
+                        <div class="t"><i class="fas fa-wind"></i> Air Conditioner</div>
+                        <div class="c">
+                            @if (allUnits.Any())
+                            {
+                                foreach (var item in allUnits)
+                                {
+                                    <div class="unit">
+                                        <div class="nm">@item.AirConUnit.Brand.BrandName @item.AirConUnit.Model.ModelName</div>
+                                        <div class="row"><span>@item.AirConUnit.CapacityHp HP</span><span>@item.Accondition</span></div>
+                                        <div class="row"><span>Next</span><span>@(item.NextServiceDue?.ToString("dd MMM yy") ?? "-")</span></div>
+                                    </div>
+                                }
                             }
-
-                            @foreach (var item in allUnits)
+                            else
                             {
 
-                                <tr>
-
-                                    <td>
-                                        @no
-                                    </td>
-
-                                    <td>
-                                        <strong>
-                                            @item.AirConUnit.Brand.BrandName
-                                        </strong>
-                                    </td>
-
-                                    <td>
-                                        @item.AirConUnit.Model.ModelName
-                                    </td>
-
-                                    <td>
-                                        @item.AirConUnit.CapacityHp HP
-                                    </td>
-
-                                    <td>
-
-                                        <span class="condition-badge">
-
-                                            @item.Accondition
-
-                                        </span>
-
-                                    </td>
-
-                                    <td>
-                                        @item.NextServiceDue?.ToString("dd-MM-yyyy")
-                                    </td>
-
-                                </tr>
-
-                                no++;
+                                <div class="empty">—</div>
                             }
+                        </div>
+                    </div>
 
-                        </tbody>
+                    <div class="box">
+                        <div class="t"><i class="fas fa-cogs"></i> Parts & Materials</div>
+                        <div class="c">
+                            @if (allParts.Any())
+                            {
+                                foreach (var part in allParts)
+                                {
+                                    <div class="itm"><span class="nm">@part.PartName</span><span class="am">@((part.UnitPrice ?? 0m).ToString("N0"))</span></div>
+                                }
+                            }
+                            else
+                            {
 
-                    </table>
+                                <div class="empty">—</div>
+                            }
+                        </div>
+                    </div>
 
+                    <div class="box">
+                        <div class="t"><i class="fas fa-money-bill-wave"></i> Expenses</div>
+                        <div class="c">
+                            @if (allExpenses.Any())
+                            {
+                                foreach (var exp in allExpenses)
+                                {
+                                    <div class="itm"><span class="nm">Service Expense</span><span class="am">@((exp.Amount ?? 0m).ToString("N0"))</span></div>
+                                }
+                            }
+                            else
+                            {
+
+                                <div class="empty">—</div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="box">
+                        <div class="t"><i class="fas fa-plus-circle"></i> Additional Charges</div>
+                        <div class="c">
+                            @if (allCharges.Any())
+                            {
+                                foreach (var ch in allCharges)
+                                {
+                                    <div class="itm"><span class="nm">Additional Charge</span><span class="am">@((ch.Amount ?? 0m).ToString("N0"))</span></div>
+                                }
+                            }
+                            else
+                            {
+
+                                <div class="empty">—</div>
+                            }
+                        </div>
+                    </div>
                 </div>
 
-                @if (allParts.Any())
-                {
-                    <div class="section-header parts-section">
-
-                        <i class="fas fa-cogs section-icon"></i>
-
-                        <h5 class="section-title">
-                            Parts & Materials
-                        </h5>
-
+                <div class="sum">
+                    <div class="h"><i class="fas fa-receipt"></i> Payment Summary</div>
+                    <div class="b">
+                        <div class="srow"><span>Charges</span><span>@chargeAmount.ToString("N0") MMK</span></div>
+                        <div class="srow"><span>Expenses</span><span>@expenseAmount.ToString("N0") MMK</span></div>
+                        <div class="srow"><span>Parts</span><span>@partsAmount.ToString("N0") MMK</span></div>
+                        <div class="srow total"><span>Total</span><span>@totalServiceCost.ToString("N0") MMK</span></div>
+                        <div class="srow paid"><span>Paid</span><span>@paidAmount.ToString("N0") MMK</span></div>
+                        <div class="srow remain"><span>Remaining</span><span>@remainingAmount.ToString("N0") MMK</span></div>
+                        @if (changeAmount > 0)
+                        {
+                            <div class="srow change"><span>Change</span><span>@changeAmount.ToString("N0") MMK</span></div>
+                        }
+                        <div class="meta-line"><span>Paid Date</span><span>@(Model.PaymentDate?.ToString("dd MMM yy HH:mm") ?? "-")</span></div>
                     </div>
-
-
-                    <div class="table-wrapper">
-
-                        <table class="invoice-table parts-table">
-
-                            <thead>
-
-                                <tr>
-
-                                    <th>#</th>
-
-                                    <th>Part / Material</th>
-
-                                    <th class="text-end">
-                                        Amount
-                                    </th>
-
-                                </tr>
-
-                            </thead>
-
-
-                            <tbody>
-
-                                @{
-                                    var partNo = 1;
-                                }
-
-                                @foreach (var part in allParts)
-                                {
-
-                                    <tr>
-
-                                        <td>
-                                            @partNo
-                                        </td>
-
-                                        <td>
-                                            <strong>
-                                                @part.PartName
-                                            </strong>
-                                        </td>
-
-                                        <td class="text-end">
-                                            @((part.UnitPrice ?? 0m).ToString("N0")) MMK
-                                        </td>
-
-                                    </tr>
-
-                                    partNo++;
-                                }
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-                }
-
-                @if (allExpenses.Any())
-                {
-                    <div class="section-header">
-
-                        <i class="fas fa-money-bill-wave section-icon"></i>
-
-                        <h5 class="section-title">
-                            Service Expenses
-                        </h5>
-
-                    </div>
-
-
-                    <div class="table-wrapper">
-
-                        <table class="invoice-table">
-
-                            <thead>
-
-                                <tr>
-
-                                    <th>#</th>
-
-                                    <th>Expense</th>
-
-                                    <th class="text-end">
-                                        Amount
-                                    </th>
-
-                                </tr>
-
-                            </thead>
-
-
-                            <tbody>
-
-                                @{
-                                    var expenseNo = 1;
-                                }
-
-                                @foreach (var expense in allExpenses)
-                                {
-
-                                    <tr>
-
-                                        <td>
-                                            @expenseNo
-                                        </td>
-
-                                        <td>
-                                            Service Expense
-                                        </td>
-
-                                        <td class="text-end">
-                                            @((expense.Amount ?? 0m).ToString("N0")) MMK
-                                        </td>
-
-                                    </tr>
-
-                                    expenseNo++;
-                                }
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-                }
-
-                @if (allCharges.Any())
-
-                {
-                    <div class="section-header">
-
-                        <i class="fas fa-plus-circle section-icon"></i>
-
-                        <h5 class="section-title">
-                            Additional Charges
-                        </h5>
-
-                    </div>
-
-
-                    <div class="table-wrapper">
-
-                        <table class="invoice-table">
-
-                            <thead>
-
-                                <tr>
-
-                                    <th>#</th>
-
-                                    <th>Charge</th>
-
-                                    <th class="text-end">
-                                        Amount
-                                    </th>
-
-                                </tr>
-
-                            </thead>
-
-
-                            <tbody>
-
-                                @{
-                                    var chargeNo = 1;
-                                }
-
-                                @foreach (var charge in allCharges)
-                                {
-
-                                    <tr>
-
-                                        <td>
-                                            @chargeNo
-                                        </td>
-
-                                        <td>
-                                            Additional Service Charge
-                                        </td>
-
-                                        <td class="text-end">
-                                            @((charge.Amount ?? 0m).ToString("N0")) MMK
-                                        </td>
-
-                                    </tr>
-
-                                    chargeNo++;
-                                }
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-                }
-
-                <!-- PAYMENT + QR -->
-
-                <div class="bottom-grid">
-
-
-                    <!-- QR -->
-
-                    <div class="qr-card">
-
-                        <h5 class="qr-title">
-                            Scan to Verify Receipt
-                        </h5>
-
-                        <p class="qr-description">
-                            Scan the QR code to verify this payment receipt.
-                        </p>
-
-                        <img src="~/images/payment-qr.png"
-                             alt="Payment Verification QR Code" />
-
-                    </div>
-
-
-
-                    <!-- PAYMENT SUMMARY -->
-
-                    <div class="payment-summary">
-
-                        <div class="payment-header">
-
-                            <div>
-                                <h5>
-                                    <i class="fas fa-receipt me-2"></i>
-                                    Payment Summary
-                                </h5>
-
-                                <small>
-                                    Complete service payment breakdown
-                                </small>
-                            </div>
-
-                        </div>
-
-
-                        <div class="payment-body">
-
-                            <!-- ADDITIONAL CHARGES -->
-
-                            <div class="payment-row">
-
-                                <span>
-                                    <i class="fas fa-plus-circle me-2"></i>
-                                    Additional Charges
-                                </span>
-
-                                <strong>
-                                    @chargeAmount.ToString("N0") MMK
-                                </strong>
-
-                            </div>
-
-
-                            <!-- EXPENSES -->
-
-                            <div class="payment-row">
-
-                                <span>
-                                    <i class="fas fa-money-bill-wave me-2"></i>
-                                    Service Expenses
-                                </span>
-
-                                <strong>
-                                    @expenseAmount.ToString("N0") MMK
-                                </strong>
-
-                            </div>
-                           
-
-                            <!-- PARTS -->
-
-                            <div class="payment-row">
-
-                                <span>
-                                    <i class="fas fa-cogs me-2"></i>
-                                    Parts Cost
-                                </span>
-
-                                <strong>
-                                    @partsAmount.ToString("N0") MMK
-                                </strong>
-
-                            </div>
-
-
-                            <div class="payment-divider"></div>
-                          
-
-                            <!-- TOTAL -->
-
-                            <div class="total-row">
-
-                                <span>
-                                    Total Service Amount
-                                </span>
-
-                                <strong>
-                                    @totalServiceCost.ToString("N0") MMK
-                                </strong>
-
-                            </div>
-
-
-                            <div class="payment-divider"></div>
-
-
-                            <!-- PAID -->
-
-                            <div class="payment-row paid-row">
-
-                                <span>
-                                    <i class="fas fa-check-circle me-2"></i>
-                                    Paid Amount
-                                </span>
-
-                                <strong>
-                                    @paidAmount.ToString("N0") MMK
-                                </strong>
-
-                            </div>
-
-
-                            <!-- REMAINING -->
-
-                            <div class="payment-row remaining-row">
-
-                                <span>
-                                    <i class="fas fa-clock me-2"></i>
-                                    Remaining Amount
-                                </span>
-
-                                <strong>
-                                    @remainingAmount.ToString("N0") MMK
-                                </strong>
-
-                            </div>
-
-
-                            <!-- CHANGE -->
-
-                            <div class="payment-row change-row">
-
-                                <span>
-                                    <i class="fas fa-hand-holding-usd me-2"></i>
-                                    Change
-                                </span>
-
-                                <strong>
-                                    @changeAmount.ToString("N0") MMK
-                                </strong>
-
-                            </div>
-
-
-                            <!-- PAYMENT METHOD -->
-
-                            <div class="payment-method">
-
-                                <span>
-                                    <i class="fas fa-wallet me-2"></i>
-                                    Payment Method
-                                </span>
-
-                                <strong>
-                                    @(Model.PaymentMethod ?? "-")
-                                </strong>
-
-                            </div>
-
-
-                            <!-- PAYMENT STATUS -->
-
-                            <div class="payment-method">
-
-                                <span>
-                                    <i class="fas fa-info-circle me-2"></i>
-                                    Payment Status
-                                </span>
-
-                                <strong>
-                                    @(Model.PaymentStatus ?? "Unpaid")
-                                </strong>
-
-                            </div>
-
-
-                            <!-- PAYMENT DATE -->
-
-                            <div class="payment-method">
-
-                                <span>
-                                    <i class="fas fa-calendar-alt me-2"></i>
-                                    Payment Date
-                                </span>
-
-                                <strong>
-                                    @(Model.PaymentDate?.ToString("dd MMM yyyy HH:mm") ?? "-")
-                                </strong>
-
-                            </div>
-
-
-                        </div>
-
-                    </div>
-
                 </div>
-
             </div>
 
-
-
-            <!-- FOOTER -->
-
-            <div class="invoice-footer">
-
-                <h5 class="thank-you">
-                    Thank You for Choosing Us!
-                </h5>
-
-                <p class="footer-text">
-                    Thank you for choosing AirCon Servicing.
-                    We appreciate your trust in our professional service.
-                </p>
-
-                <div class="footer-contact">
-
-                    <i class="fas fa-snowflake"></i>
-
-                    AirCon Servicing Management System
-
-                    &nbsp; • &nbsp;
-
-                    Professional AC Service
-
-                </div>
-
+            <div class="foot">
+                <p class="thanks">Thank You!</p>
+                <p class="sub">We appreciate your trust in our professional service.</p>
             </div>
-
-
         </div>
-
     </div>
-
-
 </body>
-
 </html>

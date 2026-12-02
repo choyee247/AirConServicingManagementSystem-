@@ -26,6 +26,8 @@ public partial class AppointmentReassign
 
     public int? ChangedByUserId { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("AppointmentId")]
     [InverseProperty("AppointmentReassigns")]
     public virtual Appointment Appointment { get; set; } = null!;

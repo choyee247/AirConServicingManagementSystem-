@@ -16,7 +16,7 @@ public partial class ActivityLog
     [StringLength(50)]
     public string? Username { get; set; }
 
-    [StringLength(20)]
+    [StringLength(50)]
     public string? Role { get; set; }
 
     [StringLength(50)]
@@ -36,6 +36,8 @@ public partial class ActivityLog
 
     [Column(TypeName = "datetime")]
     public DateTime CreatedAt { get; set; }
+
+    public int? ShopId { get; set; }
 
     [ForeignKey("UserId")]
     [InverseProperty("ActivityLogs")]

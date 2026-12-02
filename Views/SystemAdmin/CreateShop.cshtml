@@ -1,0 +1,68 @@
+﻿@{
+    ViewData["Title"] = "Create Shop";
+    Layout = "~/Views/Shared/_SystemAdminLayout.cshtml";
+}
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@ViewBag.Error</div>
+}
+
+<form method="post" asp-action="CreateShop">
+    @Html.AntiForgeryToken()
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-white"><strong>🏪 Shop Information</strong></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Shop Name <span class="text-danger">*</span></label>
+                        <input name="shopName" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Owner Name</label>
+                        <input name="ownerName" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Phone Number</label>
+                        <input name="phoneNumber" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input name="email" type="email" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Address</label>
+                        <textarea name="address" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-white"><strong>👤 Shop Admin Account</strong></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Username <span class="text-danger">*</span></label>
+                        <input name="adminUsername" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password <span class="text-danger">*</span></label>
+                        <input name="adminPassword" type="password" class="form-control" required minlength="6" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Confirm Password <span class="text-danger">*</span></label>
+                        <input name="confirmPassword" type="password" class="form-control" required minlength="6" />
+                    </div>
+                    <div class="alert alert-info small mb-0">
+                        <i class="bi bi-info-circle"></i> This account will manage technicians, customers, and appointments for this shop.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Create Shop + Admin</button>
+        <a asp-action="Shops" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>

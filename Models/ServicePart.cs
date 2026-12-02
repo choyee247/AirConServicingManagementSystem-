@@ -27,6 +27,8 @@ public partial class ServicePart
     [Column(TypeName = "decimal(18, 2)")]
     public decimal? Total { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("AirConUnitId")]
     [InverseProperty("ServiceParts")]
     public virtual AirConUnit? AirConUnit { get; set; }

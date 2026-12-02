@@ -1,0 +1,87 @@
+﻿@{
+    ViewData["Title"] = "Team Members";
+    Layout = "~/Views/Shared/_TechnicianLayout.cshtml";
+    var members = Model as List<AirConServicingManagementSystem.Models.Technician> ?? new();
+    int available = members.Count(m => m.IsAvailable);
+    int total = members.Count;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h7 class="mb-1"><i class="fas fa-user-friends" style="color:#2c8c99;"></i> Team Members</h7>
+        <small class="text-muted">@available available out of @total</small>
+    </div>
+    <span class="badge" style="background:#2c8c99;">@total Total</span>
+</div>
+
+@if (members.Any())
+{
+    <div class="row g-3">
+        @foreach (var m in members)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm h-100" style="border-radius:14px; overflow:hidden;">
+                    <div class="card-body p-3">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <div style="width:44px; height:44px; border-radius:50%; background:#2c8c99;
+                                        color:#fff; display:flex; align-items:center; justify-content:center;
+                                        font-weight:700; font-size:1.1rem; flex-shrink:0;">
+                                @m.Name.Substring(0, 1).ToUpper()
+                            </div>
+                            <div style="min-width:0;">
+                                <div class="fw-bold text-truncate">@m.Name</div>
+                                <small class="text-muted">
+                                    <i class="fas fa-phone"></i> @m.PhoneNumber
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-1 mb-2">
+                            @if (m.Group != null)
+                            {
+                                <span class="badge" style="background:#e0f2f4; color:#1a6b77;">
+                                    <i class="fas fa-users"></i> @m.Group.GroupName
+                                </span>
+                            }
+                            @if (m.IsAvailable)
+                            {
+                                <span class="badge" style="background:#d4edda; color:#0f6b3a;">
+                                    <i class="fas fa-check-circle"></i> Available
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge" style="background:#fef3d7; color:#8a6d0b;">
+                                    <i class="fas fa-clock"></i> Busy
+                                </span>
+                            }
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(m.Email))
+                        {
+                            <small class="text-muted d-block text-truncate">
+                                <i class="fas fa-envelope"></i> @m.Email
+                            </small>
+                        }
+                        @if (!string.IsNullOrEmpty(m.Address))
+                        {
+                            <small class="text-muted d-block text-truncate">
+                                <i class="fas fa-map-marker-alt"></i> @m.Address
+                            </small>
+                        }
+                        <small class="text-muted d-block">
+                            <i class="far fa-calendar"></i> Joined @m.CreatedAt.ToString("dd MMM yyyy")
+                        </small>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="text-center py-5" style="color:#8ba3ae;">
+        <i class="fas fa-users-slash" style="font-size:3rem; opacity:.4;"></i>
+        <p class="mt-2 mb-0">No team members yet</p>
+    </div>
+}

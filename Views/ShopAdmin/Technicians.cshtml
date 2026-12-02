@@ -1,0 +1,94 @@
+﻿@{
+    ViewData["Title"] = "Group Members";
+    Layout = "~/Views/Shared/_ShopAdminLayout.cshtml";
+    var techs = Model as List<AirConServicingManagementSystem.Models.Technician> ?? new();
+    var groups = ViewBag.Groups as List<AirConServicingManagementSystem.Models.TechnicianGroup> ?? new();
+    string? search = ViewBag.Search;
+    int? groupId = ViewBag.GroupId;
+    var counts = ViewBag.MemberCounts as Dictionary<int, int> ?? new();
+    int maxMem = ViewBag.MaxMembers ?? 5;
+}
+
+<div class="sa-card">
+    <div class="sa-title"><i class="fas fa-users"></i> Group Members (@techs.Count)</div>
+    <form method="get" class="sa-filter">
+        <div>
+            <label class="sa-label">Search</label>
+            <input name="search" value="@search" class="sa-input" placeholder="Name or phone..." />
+        </div>
+        <div>
+            <label class="sa-label">Group</label>
+            <select name="groupId" class="sa-select">
+                <option value="">All Groups</option>
+                @foreach (var g in groups)
+                {
+                    int c = counts.TryGetValue(g.GroupId, out var v) ? v : 0;
+                    <option value="@g.GroupId" selected="@(groupId == g.GroupId)">
+                        @g.GroupName (@c/@maxMem)
+                    </option>
+                }
+            </select>
+        </div>
+        <div style="display:flex; gap:.5rem;">
+            <button class="sa-btn"><i class="fas fa-search"></i> Filter</button>
+            <a asp-action="Technicians" class="sa-btn sa-btn-outline">Clear</a>
+        </div>
+        <div style="text-align:right;">
+            <a asp-action="CreateTechnician" class="sa-btn sa-btn-success"><i class="fas fa-plus"></i> Add Member</a>
+        </div>
+    </form>
+</div>
+
+<div class="sa-card">
+    <div class="sa-table-wrap">
+        <table class="sa-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Group</th>
+                    <th>Available</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (techs.Any())
+                {
+                    int i = 1;
+                    foreach (var t in techs)
+                    {
+                        <tr>
+                            <td>@i</td>
+                            <td><strong>@t.Name</strong></td>
+                            <td>@t.PhoneNumber</td>
+                            <td><span class="sa-badge sa-badge-primary">@(t.Group?.GroupName ?? "—")</span></td>
+                            <td>@(t.IsAvailable ? "✅" : "❌")</td>
+                            <td>@t.CreatedAt.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                <div class="sa-actions">
+                                    <a asp-action="EditTechnician" asp-route-id="@t.TechnicianId" class="sa-btn sa-btn-sm sa-btn-outline"><i class="fas fa-edit"></i></a>
+                                    <form asp-action="ToggleAvailability" asp-route-id="@t.TechnicianId" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button class="sa-btn sa-btn-sm sa-btn-warning"><i class="fas fa-power-off"></i></button>
+                                    </form>
+                                    <form asp-action="DeleteTechnician" asp-route-id="@t.TechnicianId" method="post" class="d-inline"
+                                          onsubmit="return confirm('Delete @t.Name?');">
+                                        @Html.AntiForgeryToken()
+                                        <button class="sa-btn sa-btn-sm sa-btn-danger"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        i++;
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="7" class="sa-empty">No members found</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,983 +1,649 @@
 ﻿@model AirConServicingManagementSystem.ViewModels.AddAirConUnitViewModel
-
 @{
     ViewData["Title"] = "Add AirCon Units";
     Layout = "~/Views/Shared/_TechnicianLayout.cshtml";
 }
 
-
-<div class="container-fluid">
-
-    <div class="form-container">
-
-
-        <div class="form-header">
-
-            <i class="fas fa-snowflake"></i>
-
-            <h3>
-                Add Air Conditioning Units
-            </h3>
-
-        </div>
-
-
-
-        <form asp-controller="AirConUnit"
-              asp-action="Create"
-              method="post"
-              id="airconForm">
-
-
-
-            <input type="hidden"
-                   asp-for="ServiceId" />
-
-
-
-            <!-- Customer -->
-
-            <div class="form-section">
-
-
-                <div class="section-title">
-
-                    <i class="fas fa-user"></i>
-
-                    Customer Information
-
-                </div>
-
-
-
-                <div class="customer-box">
-
-
-                    <div class="avatar">
-
-                        @(ViewBag.CustomerName?.Substring(0, 1).ToUpper())
-
-                    </div>
-
-
-                    <div>
-
-                        <h5>
-                            @ViewBag.CustomerName
-                        </h5>
-
-
-                        <p>
-                            <i class="fas fa-phone"></i>
-                            @ViewBag.CustomerPhone
-                        </p>
-
-
-                    </div>
-
-
-                </div>
-
-
-            </div>
-
-            <div class="alert alert-info">
-
-                New :
-                <span id="newCount">0</span>
-
-                |
-
-                Existing :
-                <span id="existingCount">0</span>
-
-                |
-
-                Total :
-                <span id="totalCount">0</span>
-
-            </div>
-
-
-
-            <!-- Aircon Container -->
-
-            <div id="airconContainer">
-
-                <div class="aircon-item">
-                    <button class="btn btn-danger removeAircon"
-                            style="display:none;">
-
-                        <i class="fas fa-trash"></i>
-
-                        Remove
-
-                    </button>
-
-                    <div class="row">
-
-
-
-                        <div class="col-md-6">
-
-                            <label>
-                                Brand
-                            </label>
-
-
-                            <div class="input-group">
-
-
-                                <select class="form-select brandSelect"
-                                        name="Items[0].BrandId">
-
-
-                                    <option value="">
-                                        -- Select Brand --
-                                    </option>
-
-
-                                    @foreach (var brand in ViewBag.Brands)
-                                    {
-
-                                        <option value="@brand.Id">
-
-                                            @brand.BrandName
-
-                                        </option>
-
-                                    }
-
-
-                                </select>
-
-
-
-                                <a asp-controller="AirConBrand"
-                                   asp-action="CreateBrand"
-                                   class="btn btn-success"
-                                   title="Add New Brand">
-
-
-                                    <i class="fas fa-plus"></i>
-
-
-                                </a>
-
-
-                            </div>
-
-
-                        </div>
-
-
-
-
-
-                        <div class="col-md-6">
-
-
-                            <label>
-                                Model
-                            </label>
-
-                            <div class="input-group">
-
-                                <select class="form-select modelSelect"
-                                        name="Items[0].ModelId">
-
-
-                                    <option>
-
-                                        -- Select Model --
-
-                                    </option>
-
-
-                                </select>
-                                <a asp-controller="AirConModel"
-                                   asp-action="CreateModel"
-                                   class="btn btn-success"
-                                   title="Add New Model">
-
-
-                                    <i class="fas fa-plus"></i>
-
-
-                                </a>
-
-                            </div>
-                        </div>
-
-                    </div>
-
-
-
-
-
-
-                    <div class="row mt-3">
-
-
-                        <div class="col-md-4">
-
-
-                            <label>
-                                Quantity
-                            </label>
-
-
-                            <div class="input-group">
-
-
-                                <button type="button"
-                                        class="btn btn-outline-secondary minus">
-
-                                    -
-
-                                </button>
-
-
-                                <input type="number"
-                                       class="form-control quantity"
-                                       name="Items[0].Quantity"
-                                       value="1"
-                                       min="1">
-
-
-                                <button type="button"
-                                        class="btn btn-outline-secondary plus">
-
-                                    +
-
-                                </button>
-
-
-
-                            </div>
-
-
-                        </div>
-
-
-
-
-
-                        <div class="col-md-4">
-
-
-                            <label>
-                                Serial Number
-                            </label>
-
-
-                            <input class="form-control"
-                                   name="Items[0].SerialNumber"
-                                   placeholder="Serial Number">
-
-
-                        </div>
-
-
-
-
-
-                        <div class="col-md-4">
-
-
-                            <label>
-                                Capacity HP
-                            </label>
-
-
-                            <select class="form-select"
-                                    name="Items[0].CapacityHp">
-
-
-                                <option>
-                                    0.5
-                                </option>
-
-                                <option>
-                                    1
-                                </option>
-
-                                <option>
-                                    1.5
-                                </option>
-
-                                <option>
-                                    2
-                                </option>
-
-                                <option>
-                                    2.5
-                                </option>
-
-                                <option>
-                                    3
-                                </option>
-
-
-                            </select>
-
-
-                        </div>
-
-
-
-                    </div>
-
-
-
-
-
-                    <div class="row mt-3">
-
-
-                        <div class="col-md-6">
-
-
-                            <label>
-                                AirCon Type
-                            </label>
-
-
-                            <select class="form-select"
-                                    name="Items[0].AirConType">
-
-
-                                <option value="">
-                                    -- Select --
-                                </option>
-
-                                <option>
-                                    Window
-                                </option>
-
-                                <option>
-                                    Wall Split
-                                </option>
-
-                                <option>
-                                    Cassette
-                                </option>
-
-                                <option>
-                                    Ceiling Duct
-                                </option>
-
-                                <option>
-                                    Floor Standing
-                                </option>
-
-
-                            </select>
-
-
-                        </div>
-
-
-
-
-
-                        <div class="col-md-6">
-
-
-                            <label>
-                                Installation Type
-                            </label>
-
-
-                            <select class="form-select installType"
-                                    name="Items[0].InstallationType">
-
-                                <option>
-                                    -- Select --
-                                </option>
-                                <option value="Existing">
-
-                                    Existing Repair
-
-                                </option>
-
-
-                                <option value="New">
-
-                                    New Installation
-
-                                </option>
-
-
-                            </select>
-
-
-                        </div>
-
-
-
-                    </div>
-
-
-
-
-
-
-                    <div class="warranty-area mt-3"
-                         style="display:none;">
-
-
-
-                        <div class="row">
-
-
-                            <div class="col-md-4">
-
-
-                                <label>
-                                    Installation Date
-                                </label>
-
-
-                                <input type="date"
-                                       class="form-control"
-                                       name="Items[0].InstallationDate">
-
-
-                            </div>
-
-
-
-
-
-                            <div class="col-md-4">
-
-
-                                <label>
-                                    Contract Start Date
-                                </label>
-
-
-                                <input type="date"
-                                       class="form-control"
-                                       name="Items[0].ContractStartDate">
-
-
-                            </div>
-
-
-
-
-
-                            <div class="col-md-4">
-
-
-                                <label>
-                                    Contract End Date
-                                </label>
-
-
-                                <input type="date"
-                                       class="form-control"
-                                       name="Items[0].ContractEndDate">
-
-
-                            </div>
-
-
-                        </div>
-
-
-                    </div>
-
-
-
-
-
-                </div>
-
-
-
-            </div>
-
-
-
-
-
-
-            <button type="button"
-                    id="addAircon"
-                    class="btn btn-primary mt-3">
-
-
-                <i class="fas fa-plus"></i>
-
-                Add Another AirCon
-
-
-            </button>
-
-
-
-
-            <hr>
-
-
-
-            <button type="submit"
-                    class="btn btn-success">
-
-
-                <i class="fas fa-save"></i>
-
-                Save All AirCon
-
-            </button>
-
-
-
-        </form>
-
-
-    </div>
-
-</div>
-@section Styles{
-    <style>
-        .aircon-card {
-            background: #ffffff;
-            border: 1px solid #d9eeee;
-            border-radius: 15px;
-            padding: 25px;
-            margin-bottom: 25px;
-            box-shadow: 0 5px 15px rgba(44,140,153,.12);
+<style>
+    .ac-wrap {
+        max-width: 720px;
+        margin: 0 auto;
+        font-size: .8rem;
+    }
+
+    .ac-top {
+        display: flex;
+        align-items: center;
+        gap: .4rem;
+        margin-bottom: .6rem;
+    }
+
+    .ac-back {
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        background: #fff;
+        color: #2c8c99;
+        border: 1px solid #d6e6e9;
+        border-radius: 8px;
+        padding: .3rem .6rem;
+        font-size: .72rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: .2s;
+    }
+
+        .ac-back:hover {
+            background: #2c8c99;
+            color: #fff;
+            border-color: #2c8c99;
         }
 
+    .ac-card {
+        background: #fff;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    }
 
+    .ac-head {
+        background: #2c8c99;
+        color: #fff;
+        padding: .7rem 1rem;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+    }
 
-        .card-header-custom {
+        .ac-head i {
+            font-size: 1rem;
+        }
+
+        .ac-head .s {
+            font-size: .68rem;
+            opacity: .85;
+        }
+
+    .ac-body {
+        padding: .9rem 1rem;
+    }
+
+    .ac-counts {
+        display: flex;
+        gap: .35rem;
+        margin-bottom: .7rem;
+    }
+
+        .ac-counts span {
+            flex: 1;
+            text-align: center;
+            padding: .35rem;
+            border-radius: 8px;
+            font-size: .68rem;
+            font-weight: 600;
+        }
+
+        .ac-counts .c1 {
+            background: #eafaf1;
+            color: #1e8449;
+        }
+
+        .ac-counts .c2 {
+            background: #fef5e7;
+            color: #b9770e;
+        }
+
+        .ac-counts .c3 {
+            background: #e0f2f4;
+            color: #1a6b77;
+        }
+
+    .ac-item {
+        background: #f8fafa;
+        border-radius: 10px;
+        margin-bottom: .6rem;
+        border: 1px solid #eef2f4;
+        overflow: hidden;
+    }
+
+    .ac-item-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: .55rem .7rem;
+        cursor: pointer;
+        user-select: none;
+        background: #eef7f8;
+    }
+
+        .ac-item-head .t {
+            font-size: .75rem;
+            font-weight: 700;
+            color: #1a6b77;
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            background: #e0f7fa;
-            padding: 15px;
-            border-radius: 10px;
-            margin-bottom: 20px;
+            gap: .35rem;
         }
 
-
-
-            .card-header-custom h5 {
-                margin: 0;
-                color: #1a5f6b;
-                font-weight: 600;
+            .ac-item-head .t .chev {
+                transition: transform .2s;
             }
 
+    .ac-item.collapsed .ac-item-head .t .chev {
+        transform: rotate(-90deg);
+    }
 
+    .ac-item.collapsed .ac-item-body {
+        display: none;
+    }
 
-        .form-section {
-            background: #f8fafa;
-            padding: 25px;
-            border-radius: 15px;
-            margin-bottom: 25px;
-        }
+    .ac-item-body {
+        padding: .65rem .7rem;
+    }
 
+    .ac-item-head .actions {
+        display: flex;
+        gap: .3rem;
+    }
 
-
-        .customer-box {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 12px;
-        }
-
-
-
-        .avatar {
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            background: #2c8c99;
-            color: white;
-            display: flex;
+        .ac-item-head .actions button {
+            font-size: .65rem;
+            padding: .40rem .8rem;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            transition: .2s;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-weight: bold;
-            font-size: 20px;
         }
 
+    .btn-add-sm {
+        background: #d4f4dd;
+        color: #1e8449;
+        border-color: #a9e5bd;
+    }
 
-
-        .warranty-area {
-            background: #fff3cd;
-            border-radius: 10px;
-            padding: 20px;
-            border: 1px solid #ffe69c;
+        .btn-add-sm:hover {
+            background: #27ae60;
+            color: #fff;
+            border-color: #27ae60;
         }
 
+    .btn-dup {
+        background: #d6eaf8;
+        color: #2471a3;
+        border-color: #aed6f1;
+    }
 
-
-        .btn-custom {
-            background: #2c8c99;
-            color: white;
+        .btn-dup:hover {
+            background: #2980b9;
+            color: #fff;
+            border-color: #2980b9;
         }
 
+    .btn-remove {
+        background: #fde2e4;
+        color: #c0392b;
+        border-color: #f5b7b1;
+    }
 
+        .btn-remove:hover {
+            background: #e74c3c;
+            color: #fff;
+            border-color: #e74c3c;
+        }
 
-            .btn-custom:hover {
-                background: #1a5f6b;
-                color: white;
+    .ac-item .lbl {
+        font-size: .65rem;
+        font-weight: 600;
+        color: #6b7c85;
+        margin-bottom: .15rem;
+        display: block;
+    }
+
+    .ac-item .form-control, .ac-item .form-select {
+        font-size: .72rem;
+        padding: .3rem .5rem;
+        height: auto;
+    }
+
+    .ac-item .row {
+        --bs-gutter-x: .5rem;
+        --bs-gutter-y: .5rem;
+    }
+
+    .ac-item .mt-2 {
+        margin-top: .5rem !important;
+    }
+
+    .ac-item .warranty-area {
+        background: #fff8e1;
+        border: 1px solid #ffe69c;
+        border-radius: 8px;
+        padding: .5rem .6rem;
+        margin-top: .5rem;
+    }
+
+    .ac-item.is-invalid {
+        border-color: #dc3545;
+        background: #fdf2f3;
+    }
+
+    .btn-save {
+        width: 100%;
+        background: #2c8c99;
+        color: #fff;
+        border: none;
+        border-radius: 9px;
+        padding: .5rem;
+        font-size: .8rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .35rem;
+    }
+
+        .btn-save:hover {
+            background: #1a6b77;
+            color: #fff;
+        }
+
+    @@media (max-width: 576px) {
+        .ac-body {
+            padding: .8rem;
+        }
+
+        .ac-item .row > [class*="col-"] {
+            flex: 0 0 100%;
+            max-width: 100%;
+        }
+
+        .btn-save {
+            font-size: .75rem;
+            padding: .45rem;
+        }
+    }
+</style>
+
+<div class="ac-wrap">
+    <div class="ac-top">
+        <a asp-controller="Appointment" asp-action="Index" class="ac-back"><i class="fas fa-arrow-left"></i> Back</a>
+    </div>
+
+    <div class="ac-card">
+        <div class="ac-head">
+            <i class="fas fa-snowflake"></i>
+            <div>
+                <div class="s">Enter AC details to continue service</div>
+            </div>
+        </div>
+
+        <div class="ac-body">
+            <div class="ac-counts">
+                <span class="c1">New: <span id="newCount">0</span></span>
+                <span class="c2">Existing: <span id="existingCount">0</span></span>
+                <span class="c3">Total: <span id="totalCount">0</span></span>
+            </div>
+
+            <form asp-controller="AirConUnit" asp-action="Create" method="post" id="airconForm">
+                <input type="hidden" asp-for="ServiceId" />
+
+                <div id="airconContainer">
+                    <div class="ac-item" data-index="0">
+                        <div class="ac-item-head">
+                            <span class="t"><i class="fas fa-chevron-down chev"></i><i class="fas fa-snowflake"></i>AirCon #1</span>
+                            <div class="actions">
+                                <button type="button" class="btn-add-sm addAircon" title="Add New"><i class="fas fa-plus"></i></button>
+                                <button type="button" class="btn-dup duplicateAircon" title="Duplicate"><i class="fas fa-copy"></i></button>
+                                <button type="button" class="btn-remove removeAircon" style="display:none;" title="Remove"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+
+                        <div class="ac-item-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="lbl">Brand</label>
+                                    <div class="input-group input-group-sm">
+                                        <select class="form-select brandSelect" name="Items[0].BrandId">
+                                            <option value="">-- Select Brand --</option>
+                                            @foreach (var brand in ViewBag.Brands)
+                                            {
+                                                <option value="@brand.Id">@brand.BrandName</option>
+                                            }
+                                        </select>
+                                        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#createBrandModal" title="Add New Brand">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="lbl">Model</label>
+                                    <div class="input-group input-group-sm">
+                                        <select class="form-select modelSelect" name="Items[0].ModelId">
+                                            <option value="">-- Select Model --</option>
+                                        </select>
+                                        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#createModelModal" title="Add New Model">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mt-2">
+                                <div class="col-md-6">
+                                    <label class="lbl">Serial Number</label>
+                                    <input class="form-control serialInput" name="Items[0].SerialNumber" placeholder="Serial Number" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="lbl">Capacity HP</label>
+                                    <select class="form-select capacitySelect" name="Items[0].CapacityHp">
+                                        <option>0.5</option>
+                                        <option>1</option>
+                                        <option>1.5</option>
+                                        <option>2</option>
+                                        <option>2.5</option>
+                                        <option>3</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row mt-2">
+                                <div class="col-md-6">
+                                    <label class="lbl">AirCon Type</label>
+                                    <select class="form-select airconTypeSelect" name="Items[0].AirConType">
+                                        <option value="">-- Select --</option>
+                                        <option>Window</option>
+                                        <option>Wall Split</option>
+                                        <option>Cassette</option>
+                                        <option>Ceiling Duct</option>
+                                        <option>Floor Standing</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="lbl">Installation Type</label>
+                                    <select class="form-select installType" name="Items[0].InstallationType">
+                                        <option value="">-- Select --</option>
+                                        <option value="Existing">Service</option>
+                                        <option value="New">New Installation</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="warranty-area" style="display:none;">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <label class="lbl">Installation Date</label>
+                                        <input type="date" class="form-control installationDateInput" name="Items[0].InstallationDate" />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="lbl">Contract Start</label>
+                                        <input type="date" class="form-control contractStartInput" name="Items[0].ContractStartDate" />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="lbl">Contract End</label>
+                                        <input type="date" class="form-control contractEndInput" name="Items[0].ContractEndDate" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-save"><i class="fas fa-save"></i>Save All AirCon</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@await Html.PartialAsync("_CreateBrand", new AirConServicingManagementSystem.Models.AirConBrand())
+@await Html.PartialAsync("_CreateModel", new AirConServicingManagementSystem.Models.AirConModel())
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            let index = 0;
+
+            function refreshCount() {
+                let newCount = 0, oldCount = 0, total = 0;
+                $(".ac-item").each(function () {
+                    let type = $(this).find(".installType").val();
+                    total++;
+                    if (type === "New") newCount++;
+                    else if (type === "Existing") oldCount++;
+                });
+                $("#newCount").text(newCount);
+                $("#existingCount").text(oldCount);
+                $("#totalCount").text(total);
             }
 
+            function refreshNumber() {
+                $(".ac-item").each(function (i) {
+                    $(this).find(".ac-item-head .t").html(`<i class="fas fa-chevron-down chev"></i><i class="fas fa-snowflake"></i>AirCon #${i + 1}`);
+                });
+            }
 
+            function checkDuplicateSerials() {
+                let serials = {};
+                let duplicates = [];
+                $(".serialInput").each(function () {
+                    let v = ($(this).val() || "").trim().toLowerCase();
+                    $(this).closest(".ac-item").removeClass("is-invalid");
+                    if (!v) return;
+                    if (serials[v]) {
+                        $(this).closest(".ac-item").addClass("is-invalid");
+                        serials[v].closest(".ac-item").addClass("is-invalid");
+                        duplicates.push(v);
+                    } else {
+                        serials[v] = $(this);
+                    }
+                });
+                return duplicates;
+            }
 
-        label {
-            font-weight: 600;
-            margin-bottom: 6px;
-        }
+            function renumberNames(scope) {
+                scope.find("[name]").each(function () {
+                    let name = $(this).attr("name");
+                    name = name.replace(/Items\[\d+\]/g, `Items[${index}]`);
+                    $(this).attr("name", name);
+                });
+            }
 
+            function toggleRemoveButtons() {
+                let total = $(".ac-item").length;
+                $(".ac-item").each(function (i) {
+                    let btn = $(this).find(".removeAircon");
+                    if (total > 1 && i > 0) btn.show();
+                    else btn.hide();
+                });
+            }
 
+            function createItem() {
+                let source = $(".ac-item:first").clone(false);
+                source.attr("data-index", index);
+                source.removeClass("is-invalid collapsed");
+                source.find("input").val("");
+                source.find("select").val("");
+                source.find(".warranty-area").hide();
+                source.find(".modelSelect").html('<option value="">-- Select Model --</option>');
+                renumberNames(source);
+                return source;
+            }
 
-        @@media(max - width:768px)
-        {
-            .aircon-card
+            function addNewItem() {
+                index++;
+                let html = createItem();
+                $("#airconContainer").append(html);
+                refreshNumber();
+                refreshCount();
+                toggleRemoveButtons();
+            }
 
-        {
-            padding: 15px;
-        }
+            function duplicateItem(source) {
+                index++;
 
+                let brandVal = source.find(".brandSelect").val();
+                let modelHtml = source.find(".modelSelect").html();
+                let modelVal = source.find(".modelSelect").val();
+                let capVal = source.find(".capacitySelect").val();
+                let acTypeVal = source.find(".airconTypeSelect").val();
+                let installVal = source.find(".installType").val();
+                let installDateVal = source.find(".installationDateInput").val();
+                let contractStartVal = source.find(".contractStartInput").val();
+                let contractEndVal = source.find(".contractEndInput").val();
 
-        .card-header-custom {
-            flex-direction: column;
-            gap: 10px;
-        }
+                let html = source.clone(false);
+                html.attr("data-index", index);
+                html.removeClass("is-invalid collapsed");
 
-        }
-    </style>
-}
-@section Scripts {
+                html.find(".brandSelect").val(brandVal);
+                html.find(".modelSelect").html(modelHtml).val(modelVal);
+                html.find(".capacitySelect").val(capVal);
+                html.find(".airconTypeSelect").val(acTypeVal);
+                html.find(".installType").val(installVal);
+                html.find(".installationDateInput").val(installDateVal);
+                html.find(".contractStartInput").val(contractStartVal);
+                html.find(".contractEndInput").val(contractEndVal);
+                html.find(".serialInput").val("");
 
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+                if (installVal === "New") html.find(".warranty-area").show();
+                else html.find(".warranty-area").hide();
 
+                renumberNames(html);
+                source.after(html);
+                refreshNumber();
+                refreshCount();
+                toggleRemoveButtons();
+            }
 
-    <script>
-
-
-        $(document).ready(function(){
-
-        let index = 0;
-
-        $("#addAircon").click(function () {
-
-            index++;
-
-            let html = $(".aircon-item:first").clone();
-
-            html.attr("data-index", index);
-
-            html.find("h5").html(`
-                <i class="fas fa-snowflake"></i>
-                AirCon #${index+1}
-            `);
-
-            html.find("input").val("");
-            html.find("select").val("");
-
-            html.find("[name]").each(function () {
-
-                let name = $(this).attr("name");
-
-                name = name.replace(/\Items\[\d+\]/g, `Items[${index}]`);
-
-                $(this).attr("name", name);
-
+            $(document).on("click", ".ac-item-head", function (e) {
+                if ($(e.target).closest("button").length) return;
+                $(this).closest(".ac-item").toggleClass("collapsed");
             });
 
-            html.find(".removeAircon").show();
+            $(document).on("click", ".addAircon", function () {
+                addNewItem();
+            });
 
-            $("#airconContainer").append(html);
+            $(document).on("click", ".duplicateAircon", function () {
+                duplicateItem($(this).closest(".ac-item"));
+            });
+
+            $(document).on("click", ".removeAircon", function () {
+                $(this).closest(".ac-item").remove();
+                refreshNumber();
+                refreshCount();
+                toggleRemoveButtons();
+                checkDuplicateSerials();
+            });
+
+            $(document).on("change", ".installType", function () {
+                let card = $(this).closest(".ac-item");
+                if ($(this).val() === "New") card.find(".warranty-area").slideDown();
+                else {
+                    card.find(".warranty-area").slideUp();
+                    card.find(".warranty-area input").val("");
+                }
+                refreshCount();
+            });
+
+            $(document).on("input change", ".serialInput", function () {
+                checkDuplicateSerials();
+            });
+
+            $(document).on("change", ".brandSelect", function () {
+                let brandId = $(this).val();
+                let model = $(this).closest(".ac-item").find(".modelSelect");
+                model.html("<option>Loading...</option>");
+                $.ajax({
+                    url: '@Url.Action("GetModelsByBrand", "AirConUnit")',
+                    type: "GET",
+                    data: { brandId: brandId },
+                    success: function (data) {
+                        model.empty();
+                        model.append('<option value="">-- Select Model --</option>');
+                        $.each(data, function (i, item) {
+                            model.append(`<option value="${item.id}">${item.modelName}</option>`);
+                        });
+                    }
+                });
+            });
+
+            $("#airconForm").on("submit", function (e) {
+                let dup = checkDuplicateSerials();
+                if (dup.length > 0) {
+                    e.preventDefault();
+                    alert("Duplicate serial number: " + [...new Set(dup)].join(", "));
+                    return false;
+                }
+            });
+
+            $('#createModelForm').on('submit', function (e) {
+                e.preventDefault();
+                var fd = new FormData(this);
+                $.ajax({
+                    url: $(this).attr('action'),
+                    type: 'POST',
+                    data: fd,
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        if (res.success) {
+                            $('.ac-item').each(function () {
+                                var brandSel = $(this).find('.brandSelect');
+                                var modelSel = $(this).find('.modelSelect');
+                                if (parseInt(brandSel.val()) === res.brandId) {
+                                    modelSel.append(`<option value="${res.id}">${res.name}</option>`);
+                                }
+                            });
+                            var modalEl = document.getElementById('createModelModal');
+                            var modal = bootstrap.Modal.getInstance(modalEl);
+                            if (modal) modal.hide();
+                            $('#createModelForm')[0].reset();
+                        } else {
+                            alert(res.message);
+                        }
+                    },
+                    error: function () { alert('Failed to save model.'); }
+                });
+            });
+
+            $('#createModelModal').on('show.bs.modal', function () {
+                var activeBrand = $('.ac-item .brandSelect').filter(function () {
+                    return $(this).val() !== '';
+                }).first().val();
+                if (activeBrand) $('#modelBrandSelect').val(activeBrand);
+            });
+
+            $('#createBrandForm').on('submit', function (e) {
+                e.preventDefault();
+                var fd = new FormData(this);
+                $.ajax({
+                    url: $(this).attr('action'),
+                    type: 'POST',
+                    data: fd,
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        if (res.success) {
+                            $('.brandSelect').each(function () {
+                                $(this).append(`<option value="${res.id}">${res.name}</option>`);
+                            });
+                            var modalEl = document.getElementById('createBrandModal');
+                            var modal = bootstrap.Modal.getInstance(modalEl);
+                            if (modal) modal.hide();
+                            $('#createBrandForm')[0].reset();
+                        } else {
+                            alert(res.message);
+                        }
+                    },
+                    error: function () { alert('Failed to save brand.'); }
+                });
+            });
 
             refreshCount();
-
+            toggleRemoveButtons();
         });
-       
-
-
-
-
-
-        // ===============================
-        // Remove AirCon
-        // ===============================
-
-                $(document).on("click",".removeAircon",function(){
-
-            $(this).closest(".aircon-item").remove();
-
-            refreshNumber();
-
-            refreshCount();
-
-        });
-
-
-
-
-        // ===============================
-        // Re Index Items[]
-        // ===============================
-        function refreshNumber(){
-
-            $(".aircon-item").each(function(i){
-
-                $(this).find("h5").html(
-                `<i class="fas fa-snowflake"></i>
-                AirCon #${i+1}`);
-
-            });
-
-        }
-
-
-        //Count//
-
-                function refreshCount(){
-
-            let newCount=0;
-
-            let oldCount=0;
-
-            $(".aircon-item").each(function(){
-
-                let qty=parseInt(
-                $(this).find(".quantity").val())||0;
-
-                let type=$(this)
-                .find(".installType")
-                .val();
-
-                if(type=="New")
-
-                    newCount+=qty;
-
-                else
-
-                    oldCount+=qty;
-
-            });
-
-            $("#newCount").text(newCount);
-
-            $("#existingCount").text(oldCount);
-
-            $("#totalCount").text(newCount+oldCount);
-
-        }
-
-
-
-        // ===============================
-        // Quantity +
-        // ===============================
-
-
-        $(document).on(
-        "click",
-        ".plus",
-        function(){
-
-
-        let input=$(this)
-        .closest(".input-group")
-        .find(".quantity");
-
-
-        input.val(
-        parseInt(input.val())+1
-        );
-
-
-        });
-
-
-
-
-
-        // ===============================
-        // Quantity -
-        // ===============================
-
-
-        $(document).on(
-        "click",
-        ".minus",
-        function(){
-
-
-        let input=$(this)
-        .closest(".input-group")
-        .find(".quantity");
-
-
-        let value=parseInt(input.val());
-
-
-        if(value>1)
-        {
-
-        input.val(value-1);
-
-        }
-
-
-        });
-
-
-
-
-
-
-
-        // ===============================
-        // Installation Type
-        // ===============================
-
-
-        $(document).on(
-        "change",
-        ".installType",
-        function(){
-
-
-
-        let card=$(this)
-        .closest(".aircon-item");
-
-
-
-        if($(this).val()=="New")
-        {
-
-
-        card.find(".warranty-area")
-        .slideDown();
-
-
-        }
-
-        else
-        {
-
-
-        card.find(".warranty-area")
-        .slideUp();
-
-
-        card.find(".warranty-area input")
-        .val("");
-
-        }
-
-
-        });
-
-
-
-
-
-
-        // ===============================
-        // Brand Model AJAX
-        // ===============================
-
-
-        $(document).on(
-        "change",
-        ".brandSelect",
-        function(){
-
-
-
-        let brandId=$(this).val();
-
-
-        let model=$(this)
-        .closest(".aircon-item")
-        .find(".modelSelect");
-
-
-
-        model.html(
-        "<option>Loading...</option>"
-        );
-
-
-
-
-
-        $.ajax({
-
-
-        url:
-        '@Url.Action("GetModelsByBrand", "AirConUnit")',
-
-
-        type:"GET",
-
-
-        data:{
-        brandId:brandId
-        },
-
-
-        success:function(data){
-
-
-        model.empty();
-
-
-        model.append(
-        '<option value="">-- Select Model --</option>'
-        );
-
-
-
-        $.each(
-        data,
-        function(i,item){
-
-
-        model.append(
-
-        `<option value="${item.id}">
-        ${item.modelName}
-        </option>`
-
-        );
-
-
-        });
-
-
-        }
-
-
-        });
-
-
-
-        });
-
-
-
-
-
-        });
-
-
-
     </script>
-
 }

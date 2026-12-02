@@ -1,0 +1,57 @@
+﻿@{
+    ViewData["Title"] = "Add Member";
+    Layout = "~/Views/Shared/_ShopAdminLayout.cshtml";
+    var groups = ViewBag.Groups as List<AirConServicingManagementSystem.Models.TechnicianGroup> ?? new();
+    var counts = ViewBag.MemberCounts as Dictionary<int, int> ?? new();
+    int maxMem = ViewBag.MaxMembers ?? 5;
+}
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@ViewBag.Error</div>
+}
+
+<div style="display:flex; justify-content:center;">
+    <div class="sa-card" style="max-width:640px; width:100%;">
+        <div class="sa-title"><i class="fas fa-user-plus"></i> Add Group Member</div>
+    <form method="post" asp-action="CreateTechnician">
+        @Html.AntiForgeryToken()
+        <div class="mb-3">
+            <label class="sa-label">Group <span style="color:#dc3545">*</span></label>
+            <select name="groupId" class="sa-select" required>
+                <option value="">— Select Group —</option>
+                @foreach (var g in groups)
+                {
+                    int c = counts.TryGetValue(g.GroupId, out var v) ? v : 0;
+                    <option value="@g.GroupId" disabled="@(c >= maxMem)">
+                        @g.GroupName (@c/@maxMem)
+                    </option>
+                }
+            </select>
+            <small style="color:#8ba3ae; font-size:.78rem; display:block; margin-top:.3rem;">
+                Group တစ်ခုစီမှာ အများဆုံး @maxMem ယောက်ပဲ ပါဝင်နိုင်တယ်။
+            </small>
+        </div>
+        <div class="mb-3">
+            <label class="sa-label">Name <span style="color:#dc3545">*</span></label>
+            <input name="name" class="sa-input" required />
+        </div>
+        <div class="mb-3">
+            <label class="sa-label">Phone <span style="color:#dc3545">*</span></label>
+            <input name="phoneNumber" class="sa-input" required />
+        </div>
+       
+        <div class="mb-3">
+            <label class="sa-label">Address</label>
+            <textarea name="address" class="sa-textarea" rows="2"></textarea>
+        </div>
+        <div style="padding:.7rem 1rem; background:rgba(44,140,153,.08);
+            border-radius:10px; font-size:.82rem; color:#2c8c99; margin-bottom:1rem;">
+            <i class="fas fa-info-circle"></i>
+            Member တွေမှာ ကိုယ်ပိုင် Account မရှိပါ။ Group Account နဲ့ပဲ Login ဝင်ပြီး အလုပ်လုပ်ပါမယ်။
+        </div>
+        <button class="sa-btn sa-btn-success"><i class="fas fa-check"></i> Add Member</button>
+        <a asp-action="Technicians" class="sa-btn sa-btn-outline">Cancel</a>
+    </form>
+</div>
+</div>

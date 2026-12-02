@@ -1,0 +1,120 @@
+﻿@model AirConServicingManagementSystem.Models.Shop
+@{
+    ViewData["Title"] = "Shop Details";
+    Layout = "~/Views/Shared/_SystemAdminLayout.cshtml";
+    var admins = Model.Users.Where(u => u.Role == "ShopAdmin").ToList();
+    var techs = Model.Technicians.Where(t => !t.IsDeleted).ToList();
+    var groups = Model.TechnicianGroups.Where(g => !g.IsDeleted).ToList();
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="card stat-card text-white bg-primary"><div class="card-body"><h6>Customers</h6><h2>@ViewBag.CustomerCount</h2></div></div></div>
+    <div class="col-md-3"><div class="card stat-card text-white bg-info"><div class="card-body"><h6>Appointments</h6><h2>@ViewBag.AppointmentCount</h2></div></div></div>
+    <div class="col-md-3"><div class="card stat-card text-white bg-success"><div class="card-body"><h6>Service Records</h6><h2>@ViewBag.ServiceRecordCount</h2></div></div></div>
+    <div class="col-md-3"><div class="card stat-card text-white bg-warning"><div class="card-body"><h6>Technicians</h6><h2>@techs.Count</h2></div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between">
+                <strong>🏪 Shop Information</strong>
+                <a asp-action="EditShop" asp-route-id="@Model.ShopId" class="btn btn-sm btn-outline-primary">Edit</a>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><th width="140">Shop Name</th><td>@Model.ShopName</td></tr>
+                    <tr><th>Owner</th><td>@Model.OwnerName</td></tr>
+                    <tr><th>Phone</th><td>@Model.PhoneNumber</td></tr>
+                    <tr><th>Email</th><td>@Model.Email</td></tr>
+                    <tr><th>Address</th><td>@Model.Address</td></tr>
+                    <tr>
+                        <th>Status</th>
+                        <td>
+                            @if (Model.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+
+                                <span class="badge bg-danger">Suspended</span>
+                            }
+                        </td>
+                    </tr>
+                    <tr><th>Created</th><td>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white"><strong>👤 Shop Admins (@admins.Count)</strong></div>
+            <table class="table table-sm mb-0">
+                <thead class="table-light"><tr><th>Username</th><th>Status</th><th>Reset Password</th></tr></thead>
+                <tbody>
+                    @foreach (var u in admins)
+                    {
+                        <tr>
+                            <td>@u.Username</td>
+                            <td>@(u.IsActive == true ? "✅" : "❌")</td>
+                            <td>
+                                <form asp-action="ResetAdminPassword" method="post" class="d-flex gap-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@u.Id" />
+                                    <input name="newPassword" type="password" class="form-control form-control-sm" placeholder="New pwd" minlength="6" />
+                                    <button class="btn btn-sm btn-warning">Reset</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white"><strong>👥 Technician Groups (@groups.Count)</strong></div>
+            <table class="table table-sm mb-0">
+                <thead class="table-light"><tr><th>Group</th><th>Members</th></tr></thead>
+                <tbody>
+                    @foreach (var g in groups)
+                    {
+                        <tr><td>@g.GroupName</td><td>@techs.Count(t => t.GroupId == g.GroupId)</td></tr>
+                    }
+                    @if (!groups.Any())
+                    {
+                        <tr><td colspan="2" class="text-center text-muted py-2">No groups</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white"><strong>🔧 Technicians (@techs.Count)</strong></div>
+            <table class="table table-sm mb-0">
+                <thead class="table-light"><tr><th>Name</th><th>Group</th><th>Available</th></tr></thead>
+                <tbody>
+                    @foreach (var t in techs)
+                    {
+                        <tr>
+                            <td>@t.Name</td>
+                            <td>@(t.Group?.GroupName ?? "Standalone")</td>
+                            <td>@(t.IsAvailable ? "✅" : "❌")</td>
+                        </tr>
+                    }
+                    @if (!techs.Any())
+                    {
+                        <tr><td colspan="3" class="text-center text-muted py-2">No technicians</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<a asp-action="Shops" class="btn btn-secondary mt-3"><i class="bi bi-arrow-left"></i> Back to Shops</a>

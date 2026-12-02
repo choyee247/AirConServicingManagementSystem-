@@ -44,6 +44,8 @@ builder.Services.AddScoped<NotificationService>();
 
 builder.Services.AddScoped<SmsService>();
 
+builder.Services.AddFastReport();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -59,15 +61,17 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseFastReport();
+
 app.UseSession();
 
 app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
-    //pattern: "{controller=TechnicianAuth}/{action=Login}/{id?}");
-//pattern: "{controller=AdminLogin}/{action=Login}/{id?}");
-pattern: "{controller=Home}/{action=Index}/{id?}");
+pattern: "{controller=Login}/{action=Login}/{id?}");
+//pattern: "{controller=Login}/{action=SystemAdminLogin}/{id?}");
+//pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.MapControllers();
 

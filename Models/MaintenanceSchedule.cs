@@ -24,6 +24,8 @@ public partial class MaintenanceSchedule
 
     public int? TechnicianId { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("AirConId")]
     [InverseProperty("MaintenanceSchedules")]
     public virtual AirConUnit AirCon { get; set; } = null!;

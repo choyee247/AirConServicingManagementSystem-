@@ -61,217 +61,103 @@ namespace AirConServicingManagementSystem.Controllers
 
         public async Task<IActionResult> Create(int serviceId)
         {
-            ViewBag.ServiceId = serviceId;
-
-
             var service = await _context.ServiceRequests
                 .Include(x => x.Appointment)
                 .ThenInclude(x => x.Customer)
                 .FirstOrDefaultAsync(x => x.ServiceId == serviceId);
 
-
-
             if (service == null)
                 return NotFound();
 
-
-
-            ViewBag.CustomerName =
-                service.Appointment.Customer.Name;
-
-
-            ViewBag.CustomerPhone =
-                service.Appointment.Customer.Phone;
-
-
-
-            ViewBag.ACCount =
-                await _context.AirConUnits
+            ViewBag.ServiceId = serviceId;
+            ViewBag.CustomerName = service.Appointment.Customer.Name;
+            ViewBag.CustomerPhone = service.Appointment.Customer.Phone;
+            ViewBag.ACCount = await _context.AirConUnits
                 .CountAsync(x => x.CustomerId == service.CustomerId);
-
-
-
-            ViewBag.Brands =
-                await _context.AirConBrands
+            ViewBag.Brands = await _context.AirConBrands
                 .Where(x => x.IsDeleted != true)
                 .ToListAsync();
-
-
 
             return View(new AddAirConUnitViewModel
             {
                 ServiceId = serviceId,
                 Items = new List<CartAirConItem>()
             });
-
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(
-           AddAirConUnitViewModel model)
+        public async Task<IActionResult> Create(AddAirConUnitViewModel model)
         {
-
             var service = await _context.ServiceRequests
-                .FirstOrDefaultAsync(x =>
-                x.ServiceId == model.ServiceId);
-
-
+                .FirstOrDefaultAsync(x => x.ServiceId == model.ServiceId);
 
             if (service == null)
                 return NotFound();
 
+            if (model.Items == null || model.Items.Count == 0)
+            {
+                TempData["Error"] = "Please add at least one AirCon.";
+                return RedirectToAction(nameof(Create), new { serviceId = model.ServiceId });
+            }
 
+            var serials = model.Items
+                .Where(x => !string.IsNullOrWhiteSpace(x.SerialNumber))
+                .Select(x => x.SerialNumber.Trim().ToLower())
+                .ToList();
+
+            if (serials.Count != serials.Distinct().Count())
+            {
+                TempData["Error"] = "Duplicate serial numbers are not allowed.";
+                return RedirectToAction(nameof(Create), new { serviceId = model.ServiceId });
+            }
 
             foreach (var item in model.Items)
             {
-
-                Console.WriteLine(
-        $"BrandId={item.BrandId}, ModelId={item.ModelId}"
-    );
-                for (int i = 0; i < item.Quantity; i++)
+                if (!await _context.AirConModels.AnyAsync(x => x.Id == item.ModelId))
                 {
-
-
-                    var aircon = new AirConUnit
-                    {
-
-                        CustomerId = service.CustomerId,
-
-
-                        BrandId = item.BrandId,
-
-
-                        ModelId = item.ModelId,
-
-                        SerialNumber = item.SerialNumber,
-
-                        CapacityHp = item.CapacityHp,
-
-
-                        AirConType = item.AirConType,
-
-
-                        InstallationType =
-                            item.InstallationType,
-
-
-                        InstallationDate =
-                            item.InstallationDate,
-
-                        ServiceId = service.ServiceId,
-
-                        CreatedAt = DateTime.Now,
-
-
-                        IsDeleted = false
-
-                    };
-
-                    var modelExists =
-    await _context.AirConModels
-    .AnyAsync(x => x.Id == item.ModelId);
-
-
-                    if (!modelExists)
-                    {
-                        return BadRequest(
-                            "Invalid AirCon Model Id : "
-                            + item.ModelId
-                        );
-                    }
-
-                    _context.AirConUnits.Add(aircon);
-
-
-
-                    await _context.SaveChangesAsync();
-
-
-
-                    if (item.InstallationType == "New")
-                    {
-
-
-                        if (item.ContractStartDate.HasValue &&
-                           item.ContractEndDate.HasValue)
-                        {
-
-
-                            var warranty = new Warranty
-                            {
-
-                                AirConId = aircon.Id,
-
-
-                                StartDate =
-                                    item.ContractStartDate.Value,
-
-
-                                EndDate =
-                                    item.ContractEndDate.Value,
-
-
-                                IsActive = true
-
-                            };
-
-
-
-                            _context.Warranties.Add(warranty);
-
-                            await _context.SaveChangesAsync();
-
-
-                        }
-
-                    }
-
-
+                    TempData["Error"] = $"Invalid AirCon Model Id: {item.ModelId}";
+                    return RedirectToAction(nameof(Create), new { serviceId = model.ServiceId });
                 }
 
+                var aircon = new AirConUnit
+                {
+                    CustomerId = service.CustomerId,
+                    BrandId = item.BrandId,
+                    ModelId = item.ModelId,
+                    SerialNumber = string.IsNullOrWhiteSpace(item.SerialNumber) ? null : item.SerialNumber.Trim(),
+                    CapacityHp = item.CapacityHp,
+                    AirConType = item.AirConType,
+                    InstallationType = item.InstallationType,
+                    InstallationDate = item.InstallationDate,
+                    ServiceId = service.ServiceId,
+                    CreatedAt = DateTime.Now,
+                    IsDeleted = false
+                };
 
+                _context.AirConUnits.Add(aircon);
+                await _context.SaveChangesAsync();
+
+                if (item.InstallationType == "New"
+                    && item.ContractStartDate.HasValue
+                    && item.ContractEndDate.HasValue)
+                {
+                    _context.Warranties.Add(new Warranty
+                    {
+                        AirConId = aircon.Id,
+                        StartDate = item.ContractStartDate.Value,
+                        EndDate = item.ContractEndDate.Value,
+                        IsActive = true
+                    });
+                    await _context.SaveChangesAsync();
+                }
             }
 
-
-
             service.Status = "In Progress";
-
             await _context.SaveChangesAsync();
 
-            return RedirectToAction(
-      "Complete",
-      "TechnicianService",
-      new { id = service.ServiceId });
-
+            return RedirectToAction("Complete", "TechnicianService", new { id = service.ServiceId });
         }
-
-        // POST: Create
-        //[HttpPost]
-        //[ValidateAntiForgeryToken]
-        //public async Task<IActionResult> Create(AirConUnit aircon)
-        //{
-        //    if (!ModelState.IsValid)
-        //    {
-        //        aircon.CreatedAt = DateTime.Now;
-        //        aircon.IsDeleted = false;
-
-        //        _context.AirConUnits.Add(aircon);
-        //        await _context.SaveChangesAsync();
-        //        return RedirectToAction(nameof(Index));
-        //    }
-
-        //    // Reload dropdowns if validation fails
-        //    ViewBag.Brands = await _context.AirConBrands
-        //        .Where(b => b.IsDeleted != true)
-        //        .ToListAsync();
-        //    ViewBag.Customers = await _context.Customers
-        //        .Where(c => c.IsDeleted != true)
-        //        .ToListAsync();
-
-        //    return View(aircon);
-        //}
-
         public async Task<IActionResult> Edit(int serviceId)
         {
             var aircon = await _context.AirConUnits

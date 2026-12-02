@@ -1,0 +1,152 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - System Admin</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
+    <style>
+        body {
+            background: #f4f6f9;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .sidebar {
+            background: #2c8c99;
+            min-height: 100vh;
+            color: #fff;
+            position: fixed;
+            width: 240px;
+            padding: 0;
+            overflow-y: auto;
+        }
+
+            .sidebar .brand {
+                padding: 20px;
+                font-size: 18px;
+                font-weight: 700;
+                border-bottom: 1px solid #2c8c99;
+                color: #fff;
+            }
+
+            .sidebar a {
+                color: #fff;
+                display: block;
+                padding: 10px 20px;
+                text-decoration: none;
+                font-size: 14px;
+                border-left: 3px solid transparent;
+            }
+
+                .sidebar a:hover, .sidebar a.active {
+                    background: #2c8c99;
+                    color: #fff;
+                    border-left-color: #0d6efd;
+                }
+
+                .sidebar a i {
+                    margin-right: 8px;
+                    width: 18px;
+                }
+
+            .sidebar .section {
+                padding: 15px 20px 5px;
+                font-size: 11px;
+                color: #fff;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+            }
+
+        .main {
+            margin-left: 240px;
+            padding: 25px;
+        }
+
+        .topbar {
+            background: #fff;
+            padding: 12px 25px;
+            margin: -25px -25px 25px -25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.08);
+            transition: .2s;
+        }
+
+            .stat-card:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 6px 16px rgba(0,0,0,.12);
+            }
+
+            .stat-card h2 {
+                margin: 0;
+                font-size: 32px;
+                font-weight: 700;
+            }
+
+            .stat-card h6 {
+                margin: 0;
+                opacity: .9;
+                font-size: 13px;
+                text-transform: uppercase;
+                letter-spacing: .5px;
+            }
+
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.08);
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="brand"><i class="bi bi-tools"></i> System Admin</div>
+        <div class="section">Main</div>
+        <a asp-action="Dashboard" asp-controller="SystemAdmin"><i class="bi bi-speedometer2"></i> Dashboard</a>
+        <a asp-action="Statistics" asp-controller="SystemAdmin"><i class="bi bi-bar-chart"></i> Statistics</a>
+        <div class="section">Shops</div>
+        <a asp-action="Shops" asp-controller="SystemAdmin"><i class="bi bi-shop"></i> All Shops</a>
+        <a asp-action="CreateShop" asp-controller="SystemAdmin"><i class="bi bi-plus-circle"></i> Create Shop</a>
+        <div class="section">Users</div>
+        <a asp-action="ShopAdmins" asp-controller="SystemAdmin"><i class="bi bi-person-badge"></i> Shop Admins</a>
+        <a asp-action="CreateShopAdmin" asp-controller="SystemAdmin"><i class="bi bi-person-plus"></i> Add Admin</a>
+        <a asp-action="Technicians" asp-controller="SystemAdmin"><i class="bi bi-wrench-adjustable"></i> Technicians</a>
+        <div class="section">System</div>
+        <a asp-action="ActivityLogs" asp-controller="SystemAdmin"><i class="bi bi-journal-text"></i> Activity Logs</a>
+        <a asp-action="ChangePassword" asp-controller="SystemAdmin"><i class="bi bi-key"></i> Change Password</a>
+        <a asp-action="Logout" asp-controller="Login"><i class="bi bi-box-arrow-right"></i> Logout</a>
+    </div>
+
+    <div class="main">
+        <div class="topbar">
+            <div><strong>@ViewData["Title"]</strong></div>
+            <div>
+                <span class="text-muted me-2"><i class="bi bi-person-circle"></i> @Context.Session.GetString("Username")</span>
+                <span class="badge bg-primary">SystemAdmin</span>
+            </div>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show">@TempData["Success"] <button class="btn-close" data-bs-dismiss="alert"></button></div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show">@TempData["Error"] <button class="btn-close" data-bs-dismiss="alert"></button></div>
+        }
+
+        @RenderBody()
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

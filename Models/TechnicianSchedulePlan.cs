@@ -43,6 +43,8 @@ public partial class TechnicianSchedulePlan
 
     public int? CustomerId { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("CustomerId")]
     [InverseProperty("TechnicianSchedulePlans")]
     public virtual Customer? Customer { get; set; }

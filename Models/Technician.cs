@@ -37,7 +37,7 @@ public partial class Technician
     public DateTime? LeaveDate { get; set; }
 
     [StringLength(150)]
-    public string Email { get; set; } = null!;
+    public string? Email { get; set; }
 
     [StringLength(255)]
     public string? Address { get; set; }
@@ -53,6 +53,10 @@ public partial class Technician
 
     [Column(TypeName = "decimal(10, 7)")]
     public decimal? Longitude { get; set; }
+
+    public int? ShopId { get; set; }
+
+    public int? GroupId { get; set; }
 
     [InverseProperty("NewTechnician")]
     public virtual ICollection<AppointmentReassign> AppointmentReassignNewTechnicians { get; set; } = new List<AppointmentReassign>();
@@ -72,6 +76,10 @@ public partial class Technician
     [InverseProperty("Technician")]
     public virtual ICollection<Customer> Customers { get; set; } = new List<Customer>();
 
+    [ForeignKey("GroupId")]
+    [InverseProperty("Technicians")]
+    public virtual TechnicianGroup? Group { get; set; }
+
     [InverseProperty("Technician")]
     public virtual ICollection<MaintenanceSchedule> MaintenanceSchedules { get; set; } = new List<MaintenanceSchedule>();
 
@@ -80,6 +88,10 @@ public partial class Technician
 
     [InverseProperty("Technician")]
     public virtual ICollection<ServiceRequest> ServiceRequests { get; set; } = new List<ServiceRequest>();
+
+    [ForeignKey("ShopId")]
+    [InverseProperty("Technicians")]
+    public virtual Shop? Shop { get; set; }
 
     [InverseProperty("Technician")]
     public virtual ICollection<TechnicianSchedulePlan> TechnicianSchedulePlans { get; set; } = new List<TechnicianSchedulePlan>();

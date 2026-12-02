@@ -73,10 +73,10 @@ namespace AirConServicingManagementSystem.Controllers
         }
         public async Task<IActionResult> Create(int? appointmentId)
         {
-            int technicianId =
-                HttpContext.Session.GetInt32("TechnicianId") ?? 0;
+            var groupId = HttpContext.Session.GetInt32("TechnicianGroupId");
+            var role = HttpContext.Session.GetString("UserRole");
 
-            if (technicianId == 0)
+            if (groupId == null || role != "TechnicianGroupAccount")
                 return RedirectToAction("Login", "Login");
 
             ViewBag.Customers = await _context.Customers
@@ -90,26 +90,32 @@ namespace AirConServicingManagementSystem.Controllers
                 var appointment = await _context.Appointments
                     .Include(a => a.Customer)
                     .Include(a => a.Technician)
-                    .FirstOrDefaultAsync(a =>
-                        a.AppointmentId == appointmentId.Value);
+                    .FirstOrDefaultAsync(a => a.AppointmentId == appointmentId.Value);
 
                 if (appointment == null)
                     return NotFound();
 
-               
-                if (appointment.TechnicianId != technicianId)
-                    return Forbid();
+                if (appointment.GroupId != groupId.Value)
+                {
+                    TempData["ErrorMessage"] = "This job is not assigned to your group.";
+                    return RedirectToAction("Index", "Appointment");
+                }
+
+                var existing = await _context.ServiceRequests
+                    .FirstOrDefaultAsync(x => x.AppointmentId == appointmentId.Value && x.Status != "Cancelled");
+
+                if (existing != null)
+                    return RedirectToAction("Create", "AirConUnit", new { serviceId = existing.ServiceId });
 
                 ViewBag.Appointment = appointment;
 
                 model.CustomerId = appointment.CustomerId;
-                model.TechnicianId = appointment.TechnicianId;
+                model.TechnicianId = appointment.TechnicianId ?? 0;
                 model.Location = appointment.Location;
                 model.Notes = appointment.Notes;
-
-                // IMPORTANT
                 model.AppointmentId = appointment.AppointmentId;
                 model.Status = "Assigned";
+                model.ServiceType = "Normal";
             }
 
             return View(model);
@@ -117,130 +123,63 @@ namespace AirConServicingManagementSystem.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(
-     ServiceRequest model,
-     int appointmentId)
+        public async Task<IActionResult> Create(ServiceRequest model, int? appointmentId)
         {
-            // ==========================================
-            // 1. GET APPOINTMENT
-            // ==========================================
+            var id = appointmentId ?? model.AppointmentId;
 
             var appointment = await _context.Appointments
-                .FirstOrDefaultAsync(a =>
-                    a.AppointmentId == appointmentId);
+                .FirstOrDefaultAsync(a => a.AppointmentId == id);
 
             if (appointment == null)
                 return NotFound();
 
-
-            // ==========================================
-            // 2. GET EXISTING SERVICE REQUEST
-            // ==========================================
-
             var serviceRequest = await _context.ServiceRequests
-                .FirstOrDefaultAsync(x =>
-                    x.AppointmentId == appointmentId);
+                .FirstOrDefaultAsync(x => x.AppointmentId == id);
 
             if (serviceRequest == null)
             {
-                return NotFound();
+                serviceRequest = new ServiceRequest
+                {
+                    AppointmentId = id,
+                    CustomerId = appointment.CustomerId,
+                    TechnicianId = appointment.TechnicianId,
+                    Location = appointment.Location,
+                    Notes = appointment.Notes,
+                    ServiceType = model.ServiceType ?? "Normal",
+                    Status = "In Progress",
+                    PaymentStatus = "Unpaid",
+                    RequestedAt = DateTime.Now
+                };
+                _context.ServiceRequests.Add(serviceRequest);
             }
-
-
-            // ==========================================
-            // 3. CHECK ASSIGNED
-            // ==========================================
-
-            if (serviceRequest.Status != "Assigned")
+            else
             {
-                TempData["ErrorMessage"] =
-                    "This service is not ready to start.";
-
-                return RedirectToAction("Index");
+                serviceRequest.CustomerId = appointment.CustomerId;
+                serviceRequest.TechnicianId = appointment.TechnicianId;
+                serviceRequest.Location = appointment.Location;
+                serviceRequest.Notes = appointment.Notes;
+                serviceRequest.ServiceType = model.ServiceType ?? "Normal";
+                serviceRequest.Status = "In Progress";
+                serviceRequest.PaymentStatus = "Unpaid";
             }
 
-
-            // ==========================================
-            // 4. UPDATE SERVICE REQUEST
-            // ==========================================
-
-            serviceRequest.CustomerId =
-                appointment.CustomerId;
-
-            serviceRequest.TechnicianId =
-                appointment.TechnicianId;
-
-            serviceRequest.Location =
-                appointment.Location;
-
-            serviceRequest.Notes =
-                appointment.Notes;
-
-            serviceRequest.Status =
-                "In Progress";
-
-            serviceRequest.RequestedAt =
-                serviceRequest.RequestedAt;
-
-            serviceRequest.AppointmentId =
-                appointmentId;
-
-            serviceRequest.PaymentStatus =
-                "Unpaid";
-
-
-            // ==========================================
-            // 5. UPDATE APPOINTMENT
-            // ==========================================
-
-            appointment.Status =
-                "In Progress";
-
-
-            // ==========================================
-            // 6. UPDATE TECHNICIAN SCHEDULE
-            // ==========================================
+            appointment.Status = "In Progress";
 
             var schedule = await _context.TechnicianSchedulePlans
                 .FirstOrDefaultAsync(x =>
-                    x.TechnicianId ==
-                        appointment.TechnicianId &&
-
-                    x.CustomerId ==
-                        appointment.CustomerId &&
-
-                    x.PlannedDate.Date ==
-                        appointment.ScheduledDate.Date &&
-
+                    x.TechnicianId == appointment.TechnicianId &&
+                    x.CustomerId == appointment.CustomerId &&
+                    x.PlannedDate.Date == appointment.ScheduledDate.Date &&
                     x.PlanType == "Service");
 
             if (schedule != null)
-            {
-                schedule.Status =
-                    "In Progress";
-            }
-
-
-            // ==========================================
-            // 7. SAVE
-            // ==========================================
+                schedule.Status = "In Progress";
 
             await _context.SaveChangesAsync();
 
-
-            // ==========================================
-            // 8. GO TO AIRCON UNIT
-            // ==========================================
-
-            return RedirectToAction(
-                "Create",
-                "AirConUnit",
-                new
-                {
-                    serviceId =
-                        serviceRequest.ServiceId
-                });
+            return RedirectToAction("Create", "AirConUnit", new { serviceId = serviceRequest.ServiceId });
         }
+
         public async Task<IActionResult> Details(int appointmentId)
         {
             var service = await _context.ServiceRequests

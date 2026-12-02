@@ -22,4 +22,6 @@ public partial class MonthlyServiceReport
 
     [Column(TypeName = "datetime")]
     public DateTime? CreatedAt { get; set; }
+
+    public int? ShopId { get; set; }
 }

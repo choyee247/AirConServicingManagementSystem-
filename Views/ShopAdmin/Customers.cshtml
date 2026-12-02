@@ -1,0 +1,51 @@
+﻿@{
+    ViewData["Title"] = "Customers";
+    Layout = "~/Views/Shared/_ShopAdminLayout.cshtml";
+    var customers = Model as List<AirConServicingManagementSystem.Models.Customer> ?? new();
+    string? search = ViewBag.Search;
+}
+
+<div class="sa-card">
+    <div class="sa-title"><i class="fas fa-users"></i> Customers (@customers.Count)</div>
+    <form method="get" class="sa-filter" style="grid-template-columns:2fr auto;">
+        <div>
+            <label class="sa-label">Search</label>
+            <input name="search" value="@search" class="sa-input" placeholder="Name or phone..." />
+        </div>
+        <div style="display:flex; gap:.5rem;">
+            <button class="sa-btn"><i class="fas fa-search"></i> Search</button>
+            <a asp-action="Customers" class="sa-btn sa-btn-outline">Clear</a>
+        </div>
+    </form>
+</div>
+
+<div class="sa-card">
+    <div class="sa-table-wrap">
+        <table class="sa-table">
+            <thead>
+                <tr><th>#</th><th>Name</th><th>Phone</th><th>Address</th><th>Joined</th></tr>
+            </thead>
+            <tbody>
+                @if (customers.Any())
+                {
+                    int i = 1;
+                    foreach (var c in customers)
+                    {
+                        <tr>
+                            <td>@i</td>
+                            <td><strong>@c.Name</strong></td>
+                            <td>@c.Phone</td>
+                            <td>@c.Address</td>
+                            <td>@c.CreatedAt?.ToString("yyyy-MM-dd")</td>
+                        </tr>
+                        i++;
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="6" class="sa-empty">No customers found</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

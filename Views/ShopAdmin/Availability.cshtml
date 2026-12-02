@@ -1,0 +1,56 @@
+﻿@{
+    ViewData["Title"] = "Technician Availability";
+    Layout = "~/Views/Shared/_ShopAdminLayout.cshtml";
+    var techs = Model as List<AirConServicingManagementSystem.Models.Technician> ?? new();
+}
+
+<div class="sa-card">
+    <div class="sa-title"><i class="fas fa-user-clock"></i> Availability</div>
+    <div class="sa-table-wrap">
+        <table class="sa-table">
+            <thead>
+                <tr><th>#</th><th>Name</th><th>Group</th><th>Phone</th><th>Status</th><th>Toggle</th></tr>
+            </thead>
+            <tbody>
+                @if (techs.Any())
+                {
+                    int i = 1;
+                    foreach (var t in techs)
+                    {
+                        <tr>
+                            <td>@i</td>
+                            <td><strong>@t.Name</strong></td>
+                            <td>@(t.Group?.GroupName ?? "Standalone")</td>
+                            <td>@t.PhoneNumber</td>
+                            <td>
+                                @if (t.IsAvailable)
+                                {
+                                    <span class="sa-badge sa-badge-success">Available</span>
+                                }
+                                else
+                                {
+
+                                    <span class="sa-badge sa-badge-warning">Busy</span>
+                                }
+                            </td>
+                            <td>
+                                <form asp-action="ToggleAvailability" asp-route-id="@t.TechnicianId" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button class="sa-btn sa-btn-sm @(t.IsAvailable ? "sa-btn-warning" : "sa-btn-success")">
+                                        <i class="fas fa-power-off"></i>
+                                        @(t.IsAvailable ? "Set Busy" : "Set Available")
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        i++;
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="6" class="sa-empty">No technicians</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

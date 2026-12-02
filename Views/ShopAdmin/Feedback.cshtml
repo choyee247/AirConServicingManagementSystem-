@@ -1,0 +1,40 @@
+﻿@{
+    ViewData["Title"] = "Feedback";
+    Layout = "~/Views/Shared/_ShopAdminLayout.cshtml";
+    var list = Model as List<AirConServicingManagementSystem.Models.CustomerFeedback> ?? new();
+}
+
+<div class="sa-card">
+    <div class="sa-title"><i class="fas fa-comment-dots"></i> Customer Feedback (@list.Count)</div>
+    <div class="sa-table-wrap">
+        <table class="sa-table">
+            <thead>
+                <tr><th>#</th><th>Customer</th><th>Technician</th><th>Rating</th><th>Comment</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+                @if (list.Any())
+                {
+                    int i = 1;
+                    foreach (var f in list)
+                    {
+                        <tr>
+                            <td>@i</td>
+                            <td>@f.Customer?.Name</td>
+                            <td>@f.Technician?.Name</td>
+                            <td style="color:#f1c40f; white-space:nowrap;">
+                                @string.Concat(Enumerable.Repeat("★", f.Rating))
+                            </td>
+                            <td>@f.Comment</td>
+                            <td>@f.CreatedAt.ToString("dd MMM yyyy")</td>
+                        </tr>
+                        i++;
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="6" class="sa-empty">No feedback</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

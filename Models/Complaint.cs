@@ -31,6 +31,8 @@ public partial class Complaint
 
     public bool IsDeleted { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("CustomerId")]
     [InverseProperty("Complaints")]
     public virtual Customer Customer { get; set; } = null!;

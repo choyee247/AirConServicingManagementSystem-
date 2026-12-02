@@ -1,0 +1,71 @@
+﻿@{
+    ViewData["Title"] = "All Technicians";
+    Layout = "~/Views/Shared/_SystemAdminLayout.cshtml";
+    var techs = Model as List<AirConServicingManagementSystem.Models.Technician> ?? new();
+    var shops = ViewBag.Shops as List<AirConServicingManagementSystem.Models.Shop> ?? new();
+    int? shopId = ViewBag.ShopId;
+    string? search = ViewBag.Search;
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small">Search</label>
+                <input name="search" value="@search" class="form-control" placeholder="Name or phone..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Shop</label>
+                <select name="shopId" class="form-select">
+                    <option value="">All Shops</option>
+                    @foreach (var s in shops)
+                    {
+                        <option value="@s.ShopId" selected="@(shopId == s.ShopId)">@s.ShopName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Filter</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <table class="table table-hover mb-0">
+        <thead class="table-light">
+            <tr><th>#</th><th>Name</th><th>Phone</th><th>Shop</th><th>Group</th><th>Available</th><th>Joined</th></tr>
+        </thead>
+        <tbody>
+            @if (techs.Any())
+            {
+                int i = 1;
+                foreach (var t in techs)
+                {
+                    <tr>
+                        <td>@i</td>
+                        <td><strong>@t.Name</strong></td>
+                        <td>@t.PhoneNumber</td>
+                        <td>@(t.Shop?.ShopName ?? "—")</td>
+                        <td>
+                            @if (t.Group != null)
+                            {
+                                <span class="badge bg-info">@t.Group.GroupName</span>
+                            }
+                            else
+                            {
+
+                                <span class="badge bg-secondary">Standalone</span>
+                            }
+                        </td>
+                        <td>@(t.IsAvailable ? "✅" : "❌")</td>
+                        <td class="small text-muted">@t.CreatedAt.ToString("yyyy-MM-dd")</td>
+                    </tr>
+                    i++;
+                }
+            }
+            else
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">No technicians</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

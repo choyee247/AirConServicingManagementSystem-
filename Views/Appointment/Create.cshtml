@@ -1,58 +1,44 @@
-﻿@model Appointment
-
+﻿@model AirConServicingManagementSystem.Models.Appointment
 @{
-    ViewData["Title"] = "Create Appointment";
-
+    ViewData["Title"] = "New Appointment";
     var userRole = Context.Session.GetString("UserRole");
+    Layout = userRole == "ShopAdmin"
+        ? "~/Views/Shared/_ShopAdminLayout.cshtml"
+        : "~/Views/Shared/_TechnicianLayout.cshtml";
 
-    if (userRole == "Admin")
-    {
-        Layout = "~/Views/Shared/_AdminLayout.cshtml";
-    }
-    else if (userRole == "Senior" || userRole == "Junior")
-    {
-        Layout = "~/Views/Shared/_TechnicianLayout.cshtml";
-    }
-    else
-    {
-        Layout = "~/Views/Shared/_Layout.cshtml";
-    }
+    var members = ViewBag.Members as List<AirConServicingManagementSystem.Models.Technician> ?? new();
+    var groups = ViewBag.Groups as List<AirConServicingManagementSystem.Models.TechnicianGroup> ?? new();
+    var states = ViewBag.States as List<AirConServicingManagementSystem.Models.TbStateDivision> ?? new();
+    bool isShopAdmin = (bool)(ViewBag.IsShopAdmin ?? false);
 }
 
 <link rel="stylesheet" href="~/css/select2.min(css).css" />
-
 <style>
-
-    .appointment-wrapper {
+    .ap-wrapper {
         max-width: 900px;
         margin: 0 auto;
     }
 
-    .appointment-card {
+    .ap-card {
         border: none;
         border-radius: 14px;
         overflow: hidden;
     }
 
-    .appointment-header {
-        background: #ffffff;
-        border-bottom: 1px solid #eeeeee;
-        padding: 24px 28px;
+    .ap-header {
+        background: #fff;
+        border-bottom: 1px solid #eee;
+        padding: 22px 26px;
     }
 
-    .appointment-title {
+    .ap-title {
         color: #2c8c99;
         font-weight: 700;
-        margin-bottom: 5px;
+        margin-bottom: 4px;
     }
 
-    .appointment-subtitle {
-        color: #6c757d;
-        margin-bottom: 0;
-    }
-
-    .appointment-body {
-        padding: 28px;
+    .ap-body {
+        padding: 26px;
     }
 
     .form-label {
@@ -61,38 +47,35 @@
         margin-bottom: 8px;
     }
 
-    .form-control,
-    .form-select {
+    .form-control, .form-select {
         min-height: 46px;
         border-radius: 8px;
         border: 1px solid #d9dfe3;
     }
 
-        .form-control:focus,
-        .form-select:focus {
+        .form-control:focus, .form-select:focus {
             border-color: #2c8c99;
-            box-shadow: 0 0 0 0.15rem rgba(44, 140, 153, 0.15);
+            box-shadow: 0 0 0 .15rem rgba(44,140,153,.15);
         }
 
     textarea.form-control {
-        min-height: 100px;
+        min-height: 90px;
         resize: vertical;
     }
 
-    .customer-info-box {
+    .info-box {
         background: #f6fbfc;
         border: 1px solid #dceff1;
         border-radius: 8px;
         padding: 12px 15px;
     }
 
-    .customer-info-label {
+    .info-label {
         font-size: 12px;
         color: #6c757d;
-        margin-bottom: 3px;
     }
 
-    .customer-info-value {
+    .info-value {
         color: #2c8c99;
         font-weight: 600;
     }
@@ -109,34 +92,15 @@
         align-items: center;
     }
 
-        .select2-container--default
-        .select2-selection--single
-        .select2-selection__rendered {
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
             line-height: 44px;
             padding-left: 14px;
-            color: #333;
         }
 
-        .select2-container--default
-        .select2-selection--single
-        .select2-selection__arrow {
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
             height: 44px;
             right: 8px;
         }
-
-    .select2-container--default.select2-container--focus
-    .select2-selection--single {
-        border-color: #2c8c99;
-        box-shadow: 0 0 0 0.15rem rgba(44, 140, 153, 0.15);
-    }
-
-    .select2-dropdown {
-        border-color: #2c8c99;
-    }
-
-    .select2-results__option--highlighted[aria-selected] {
-        background-color: #2c8c99 !important;
-    }
 
     .btn-save {
         background: #2c8c99;
@@ -144,375 +108,303 @@
         min-height: 46px;
         border-radius: 8px;
         font-weight: 600;
+        color: #fff;
     }
 
         .btn-save:hover {
             background: #247783;
+            color: #fff;
         }
 
-    .btn-cancel {
-        min-height: 46px;
+    .btn-add-customer {
+        background: #27ae60;
+        border: none;
+        color: #fff;
         border-radius: 8px;
+        padding: .5rem 1rem;
+        font-size: .85rem;
         font-weight: 600;
     }
+
+        .btn-add-customer:hover {
+            background: #1e8449;
+            color: #fff;
+        }
 
     .required-star {
         color: #dc3545;
     }
 
-    .field-validation-error {
-        font-size: 13px;
+    .customer-row {
+        display: flex;
+        gap: .5rem;
+        align-items: stretch;
+        flex-wrap: wrap;
     }
 
+        .customer-row select {
+            flex: 1;
+            min-width: 200px;
+        }
+
     @@media (max-width: 576px) {
-
-        .appointment-body {
-            padding: 20px;
-        }
-
-        .appointment-header {
-            padding: 20px;
-        }
-
-        .action-buttons {
+        .customer-row {
             flex-direction: column;
         }
 
-            .action-buttons .btn {
+            .customer-row .btn-add-customer {
                 width: 100%;
             }
     }
-
 </style>
 
+<div class="ap-wrapper">
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger">@ViewBag.Error</div>
+    }
 
-<div class="container py-4">
-
-    <div class="appointment-wrapper">
-
-        <div class="card shadow-sm appointment-card">
-
-            <!-- Header -->
-            <div class="appointment-header">
-
-                <h3 class="appointment-title">
-                    <i class="fas fa-calendar-plus me-2"></i>
-                    Create Appointment
-                </h3>
-
-                <p class="appointment-subtitle">
-                    Schedule a customer service visit
-                </p>
-
-            </div>
-
-
-            <!-- Body -->
-            <div class="appointment-body">
-
-                <form asp-action="Create"
-                      method="post">
-
-                    @Html.AntiForgeryToken()
-
-
-                    <!-- Customer -->
-                    <div class="mb-4">
-
-                        <label class="form-label">
-                            Customer
-                            <span class="required-star">*</span>
-                        </label>
-
-                        <select asp-for="CustomerId"
-                                id="CustomerId"
-                                class="form-select"
-                                required>
-
-                            <option value="">
-                                -- Search Customer --
-                            </option>
-
-                        </select>
-
-                        <span asp-validation-for="CustomerId"
-                              class="text-danger">
-                        </span>
-
-                        <small class="text-muted">
-                            Type customer name or phone number to search.
-                        </small>
-
-                    </div>
-
-
-                    <!-- Customer Phone -->
-                    <div class="mb-4">
-
-                        <label class="form-label">
-                            Phone Number
-                        </label>
-
-                        <div class="customer-info-box">
-
-                            <div class="customer-info-label">
-                                Customer Phone
-                            </div>
-
-                            <div id="CustomerInfo"
-                                 class="customer-info-value">
-
-                                --
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- Scheduled Date -->
-                    <div class="mb-4">
-
-                        <label class="form-label">
-                            Scheduled Date
-                            <span class="required-star">*</span>
-                        </label>
-
-                        <input asp-for="ScheduledDate"
-                               type="datetime-local"
-                               class="form-control"
-                               required />
-
-                        <span asp-validation-for="ScheduledDate"
-                              class="text-danger">
-                        </span>
-
-                    </div>
-
-
-                    <!-- Location -->
-                    <div class="mb-4">
-
-                        <label class="form-label">
-                            Location
-                            <span class="required-star">*</span>
-                        </label>
-
-                        <textarea asp-for="Location"
-                                  id="Location"
-                                  class="form-control"
-                                  rows="3"
-                                  placeholder="Customer address / location"
-                                  required></textarea>
-
-                        <span asp-validation-for="Location"
-                              class="text-danger">
-                        </span>
-
-                    </div>
-
-
-                    <!-- Notes -->
-                    <div class="mb-4">
-
-                        <label class="form-label">
-                            Notes
-                        </label>
-
-                        <textarea asp-for="Notes"
-                                  class="form-control"
-                                  rows="3"
-                                  placeholder="Optional details"></textarea>
-
-                        <span asp-validation-for="Notes"
-                              class="text-danger">
-                        </span>
-
-                    </div>
-
-
-                    <!-- Buttons -->
-                    <div class="action-buttons d-flex justify-content-end gap-2">
-
-                        <a asp-action="Index"
-                           class="btn btn-light btn-cancel px-4">
-
-                            <i class="fas fa-times me-1"></i>
-                            Cancel
-
-                        </a>
-
-                        <button type="submit"
-                                class="btn btn-save text-white px-5">
-
-                            <i class="fas fa-save me-1"></i>
-                            Save Appointment
-
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </div>
-
+    <div class="card shadow-sm ap-card">
+        <div class="ap-header">
+            <h3 class="ap-title"><i class="fas fa-calendar-plus me-2"></i> Create Appointment</h3>
+            <p class="text-muted small mb-0">
+                @(isShopAdmin ? "Schedule a customer service visit" : "Schedule a service visit for your group")
+            </p>
         </div>
 
-    </div>
+        <div class="ap-body">
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
 
+                <div class="mb-4">
+                    <label class="form-label">Customer <span class="required-star">*</span></label>
+                    <div class="customer-row">
+                        <select asp-for="CustomerId" id="CustomerId" class="form-select" required>
+                            <option value="">-- Search Customer --</option>
+                        </select>
+                        <button type="button" class="btn-add-customer" data-bs-toggle="modal" data-bs-target="#customerModal">
+                            <i class="fas fa-user-plus"></i> New
+                        </button>
+                    </div>
+                    <span asp-validation-for="CustomerId" class="text-danger"></span>
+                    <small class="text-muted">Type name/phone or click "New" to add a customer.</small>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Customer Phone</label>
+                    <div class="info-box">
+                        <div class="info-label">Phone</div>
+                        <div id="CustomerInfo" class="info-value">--</div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Scheduled Date <span class="required-star">*</span></label>
+                    <input asp-for="ScheduledDate" type="datetime-local" class="form-control" required />
+                    <span asp-validation-for="ScheduledDate" class="text-danger"></span>
+                </div>
+
+                @if (isShopAdmin)
+                {
+                    <div class="mb-4">
+                        <label class="form-label">
+                            Assign to Group
+                            <small class="text-muted fw-normal">(Optional — can be assigned later)</small>
+                        </label>
+                        <select name="GroupId" class="form-select">
+                            <option value="">— Unassigned —</option>
+                            @foreach (var g in groups)
+                            {
+                                <option value="@g.GroupId">@g.GroupName</option>
+                            }
+                        </select>
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle"></i>
+                            The selected group will assign a member to this appointment.
+                        </small>
+                    </div>
+                }
+
+                <div class="mb-4">
+                    <label class="form-label">Location <span class="required-star">*</span></label>
+                    <textarea asp-for="Location" id="Location" class="form-control" rows="2" required></textarea>
+                    <span asp-validation-for="Location" class="text-danger"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Notes</label>
+                    <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Optional"></textarea>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 flex-wrap">
+                    <a asp-action="Index" class="btn btn-light px-4">Cancel</a>
+                    <button type="submit" class="btn btn-save px-5">
+                        <i class="fas fa-save me-1"></i> Save Appointment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 
+<!-- CUSTOMER QUICK CREATE MODAL -->
+<div class="modal fade" id="customerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:14px; border:none;">
+            <div class="modal-header" style="background:#2c8c99; color:#fff; border:none;">
+                <h5 class="modal-title"><i class="fas fa-user-plus"></i> Add New Customer</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="custError" class="alert alert-danger d-none small"></div>
+                <div class="mb-2">
+                    <label class="form-label small">Name *</label>
+                    <input id="newCustName" class="form-control form-control-sm" required />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Phone *</label>
+                    <input id="newCustPhone" class="form-control form-control-sm" required />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">State</label>
+                    <select id="newCustState" class="form-select form-select-sm">
+                        <option value="">— Select —</option>
+                        @foreach (var s in states)
+                        {
+                            <option value="@s.StateDivisionPkid">@s.StateDivisionEn</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Township</label>
+                    <select id="newCustTownship" class="form-select form-select-sm">
+                        <option value="">— Select State First —</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Address</label>
+                    <textarea id="newCustAddress" class="form-control form-control-sm" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer" style="border:none;">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="saveCustomerBtn" class="btn btn-sm"
+                        style="background:#27ae60; color:#fff;">
+                    <i class="fas fa-check"></i> Save Customer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
-@section Scripts
-{
+@section Scripts {
     <partial name="_ValidationScriptsPartial" />
-
     <script src="~/js/select2.min.js"></script>
-
     <script>
+        $(function () {
 
-        $(document).ready(function () {
-
-            /*
-             * ==========================================
-             * Customer Search - Server Side AJAX
-             * ==========================================
-             */
-
+            // ===== Select2 for Customer =====
             $("#CustomerId").select2({
-
                 placeholder: "-- Search Customer --",
-
                 allowClear: true,
-
                 width: "100%",
-
                 minimumInputLength: 2,
-
                 ajax: {
-
                     url: '@Url.Action("SearchCustomers", "Appointment")',
-
-                    type: "GET",
-
-                    dataType: "json",
-
-                    delay: 300,
-
-                    data: function (params) {
-
-                        return {
-                            search: params.term
-                        };
-
-                    },
-
-                    processResults: function (data) {
-
-                        return {
-                            results: data
-                        };
-
-                    },
-
+                    type: "GET", dataType: "json", delay: 300,
+                    data: p => ({ search: p.term }),
+                    processResults: d => ({ results: d }),
                     cache: true
-
                 },
-
                 language: {
-
-                    inputTooShort: function () {
-
-                        return "Please enter at least 2 characters.";
-
-                    },
-
-                    searching: function () {
-
-                        return "Searching...";
-
-                    },
-
-                    noResults: function () {
-
-                        return "No customer found.";
-
-                    }
-
+                    inputTooShort: () => "Please enter at least 2 characters.",
+                    searching: () => "Searching...",
+                    noResults: () => "No customer found. Click 'New' to add."
                 }
-
             });
 
-
-            /*
-             * ==========================================
-             * Customer Selected
-             * ==========================================
-             */
-
+            // ===== Customer Selected =====
             $("#CustomerId").on("change", function () {
+                var id = $(this).val();
+                if (!id) { $("#Location").val(""); $("#CustomerInfo").text("--"); return; }
+                $.ajax({
+                    url: '@Url.Action("GetCustomerInfo", "Appointment")',
+                    type: "GET", data: { id: id },
+                    success: d => {
+                        if (d) {
+                            $("#Location").val(d.location || "");
+                            $("#CustomerInfo").text(d.phone || "--");
+                        }
+                    }
+                });
+            });
 
-                var customerId = $(this).val();
+            // ===== Load Townships when State changes =====
+            $("#newCustState").on("change", function () {
+                var sid = $(this).val();
+                var t = $("#newCustTownship");
+                t.html('<option value="">Loading...</option>');
+                if (!sid) { t.html('<option value="">— Select State First —</option>'); return; }
+                $.ajax({
+                    url: '@Url.Action("GetTownships", "Appointment")',
+                    type: "GET", data: { stateId: sid },
+                    success: d => {
+                        t.html('<option value="">— Select —</option>');
+                        d.forEach(x => t.append(`<option value="${x.id}">${x.text}</option>`));
+                    }
+                });
+            });
 
+            // ===== Save Customer =====
+            $("#saveCustomerBtn").on("click", function () {
+                var name = $("#newCustName").val().trim();
+                var phone = $("#newCustPhone").val().trim();
+                var address = $("#newCustAddress").val().trim();
+                var stateId = $("#newCustState").val();
+                var townshipId = $("#newCustTownship").val();
+                var err = $("#custError");
 
-                if (!customerId) {
-
-                    $("#Location").val("");
-
-                    $("#CustomerInfo").text("--");
-
+                err.addClass("d-none");
+                if (!name || !phone) {
+                    err.text("Name and Phone are required.").removeClass("d-none");
                     return;
-
                 }
-
-
-                /*
-                 * Get Customer Information
-                 */
 
                 $.ajax({
-
-                    url: '@Url.Action("GetCustomerInfo", "Appointment")',
-
-                    type: "GET",
-
+                    url: '@Url.Action("QuickCreateCustomer", "Appointment")',
+                    type: "POST",
                     data: {
-                        id: customerId
+                        name: name, phone: phone, address: address,
+                        stateId: stateId || null,
+                        townshipId: townshipId || null,
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
                     },
-
-                    success: function (data) {
-
-                        if (data) {
-
-                            $("#Location")
-                                .val(data.location || "");
-
-                            $("#CustomerInfo")
-                                .text(data.phone || "--");
-
+                    success: res => {
+                        if (!res.success) {
+                            err.text(res.message || "Error").removeClass("d-none");
+                            return;
                         }
-                        else {
+                        // Add to Select2
+                        var opt = new Option(res.text, res.id, true, true);
+                        $("#CustomerId").append(opt).trigger("change");
 
-                            $("#Location").val("");
+                        // Fill location & phone
+                        $("#Location").val(res.location || "");
+                        $("#CustomerInfo").text(res.phone || "--");
 
-                            $("#CustomerInfo").text("--");
-
-                        }
-
+                        // Close modal & reset
+                        $("#customerModal").modal("hide");
+                        $("#newCustName").val("");
+                        $("#newCustPhone").val("");
+                        $("#newCustAddress").val("");
+                        $("#newCustState").val("");
+                        $("#newCustTownship").html('<option value="">— Select State First —</option>');
                     },
-
-                    error: function () {
-
-                        console.log("Customer information load error.");
-
+                    error: () => {
+                        err.text("Server error. Please try again.").removeClass("d-none");
                     }
-
                 });
-
             });
-
         });
-
     </script>
 }

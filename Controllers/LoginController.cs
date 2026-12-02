@@ -1,5 +1,4 @@
 ﻿using AirConServicingManagementSystem.Models;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
@@ -10,572 +9,224 @@ namespace AirConServicingManagementSystem.Controllers
     public class LoginController : Controller
     {
         private readonly DBContext _context;
+        private const string UserCookie = "AirConServ_Login";
+        private const string SysAdminCookie = "AirConServ_SysAdmin";
 
-        // ============================================
-        // ONE-DAY LOGIN COOKIE
-        // ============================================
+        public LoginController(DBContext context) => _context = context;
 
-        private const string LoginCookieName = "AirConServ_Login";
-
-
-        // ============================================
-        // CONSTRUCTOR
-        // ============================================
-
-        public LoginController(DBContext context)
-        {
-            _context = context;
-        }
-
-
-        // ============================================
-        // GET: LOGIN
-        // ============================================
-
+        // ============ USER LOGIN (ShopAdmin + Technician) ============
         [HttpGet]
         public async Task<IActionResult> Login()
         {
-            // ============================================
-            // CHECK CURRENT SESSION - ADMIN
-            // ============================================
+            if (HttpContext.Session.GetInt32("UserId") != null &&
+                HttpContext.Session.GetString("UserRole") != "SystemAdmin")
+                return RedirectByRole(HttpContext.Session.GetString("UserRole"));
 
-            if (HttpContext.Session.GetInt32("AdminId") != null)
+            if (Request.Cookies.TryGetValue(UserCookie, out var cv) && int.TryParse(cv, out int uid))
             {
-                return RedirectToAction(
-                    "Dashboard",
-                    "Admin"
-                );
-            }
+                var u = await _context.Users
+                    .Include(x => x.Shop)
+                    .Include(x => x.Group)
+                    .Include(x => x.Technician).ThenInclude(t => t!.Group)
+                    .FirstOrDefaultAsync(x => x.Id == uid && x.IsActive == true && x.IsDeleted != true);
 
-
-            // ============================================
-            // CHECK CURRENT SESSION - TECHNICIAN
-            // ============================================
-
-            if (HttpContext.Session.GetInt32("TechnicianId") != null)
-            {
-                return RedirectToAction(
-                    "Dashboard",
-                    "TechnicianService"
-                );
-            }
-
-
-            // ============================================
-            // CHECK ONE-DAY LOGIN COOKIE
-            // ============================================
-
-            if (Request.Cookies.TryGetValue(
-                LoginCookieName,
-                out string? cookieUserId))
-            {
-                // ----------------------------------------
-                // Convert Cookie UserId
-                // ----------------------------------------
-
-                if (int.TryParse(
-                    cookieUserId,
-                    out int userId))
+                if (u != null && u.Role != "SystemAdmin" && ShopOk(u))
                 {
-                    // ------------------------------------
-                    // Find Active User
-                    // ------------------------------------
-
-                    var user = await _context.Users
-                        .FirstOrDefaultAsync(u =>
-                            u.Id == userId &&
-                            u.IsActive == true &&
-                            u.IsDeleted != true
-                        );
-
-
-                    // ------------------------------------
-                    // User Still Exists & Active
-                    // ------------------------------------
-
-                    if (user != null)
-                    {
-                        // Restore Session
-                        SetUserSession(user);
-
-
-                        // Redirect According to Role
-                        return RedirectUserByRole(user);
-                    }
+                    SetSession(u);
+                    return RedirectByRole(u.Role);
                 }
-
-
-                // ----------------------------------------
-                // Invalid / Expired Cookie
-                // ----------------------------------------
-
-                Response.Cookies.Delete(
-                    LoginCookieName
-                );
+                Response.Cookies.Delete(UserCookie);
             }
-
-
-            // ============================================
-            // SHOW LOGIN PAGE
-            // ============================================
-
             return View();
         }
 
-
-        // ============================================
-        // POST: LOGIN
-        // ============================================
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Login(
-            string username,
-            string password)
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Login(string username, string password)
         {
-            // ============================================
-            // VALIDATION
-            // ============================================
-
-            if (string.IsNullOrWhiteSpace(username) ||
-                string.IsNullOrWhiteSpace(password))
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
             {
-                ViewBag.Error =
-                    "Username and Password are required.";
-
+                ViewBag.Error = "Username and Password are required.";
                 return View();
             }
 
+            var user = await _context.Users
+                .Include(x => x.Shop)
+                .Include(x => x.Group)
+                .Include(x => x.Technician).ThenInclude(t => t!.Group)
+                .FirstOrDefaultAsync(x => x.Username == username
+                    && x.PasswordHash == Hash(password)
+                    && x.IsActive == true && x.IsDeleted != true);
 
-            // ============================================
-            // PASSWORD HASH
-            // ============================================
+            if (user == null || user.Role == "SystemAdmin")
+            {
+                await Log(null, username, null, "Login Failed", "Invalid credentials.", "Login", "Login");
+                ViewBag.Error = "Invalid Username or Password.";
+                return View();
+            }
 
-            var passwordHash =
-                ComputeSha256Hash(password);
+            if (user.Role != "ShopAdmin" && user.Role != "TechnicianGroupAccount")
+            {
+                await Log(user.Id, user.Username, user.Role, "Login Failed", "Unsupported role.", "Login", "Login");
+                ViewBag.Error = "Your account role is not supported.";
+                return View();
+            }
 
+            if (!ShopOk(user))
+            {
+                ViewBag.Error = "Your shop has been suspended. Contact support.";
+                return View();
+            }
 
-            // ============================================
-            // FIND USER
-            // ============================================
+            SetSession(user);
+            await Log(user.Id, user.Username, user.Role, "Login", $"{user.Role} logged in.", "Login", "Login");
+
+            Response.Cookies.Append(UserCookie, user.Id.ToString(), CookieOpts(TimeSpan.FromDays(1)));
+            return RedirectByRole(user.Role);
+        }
+
+        // ============ SYSTEM ADMIN LOGIN ============
+        [HttpGet]
+        public async Task<IActionResult> SystemAdminLogin()
+        {
+            if (HttpContext.Session.GetInt32("SystemAdminId") != null)
+                return RedirectToAction("Dashboard", "SystemAdmin");
+
+            if (Request.Cookies.TryGetValue(SysAdminCookie, out var cv) && int.TryParse(cv, out int uid))
+            {
+                var u = await _context.Users
+                    .FirstOrDefaultAsync(x => x.Id == uid && x.Role == "SystemAdmin"
+                        && x.IsActive == true && x.IsDeleted != true);
+
+                if (u != null)
+                {
+                    SetSession(u);
+                    return RedirectToAction("Dashboard", "SystemAdmin");
+                }
+                Response.Cookies.Delete(SysAdminCookie);
+            }
+            return View();
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> SystemAdminLogin(string username, string password)
+        {
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+            {
+                ViewBag.Error = "Username and Password are required.";
+                return View();
+            }
 
             var user = await _context.Users
-                .FirstOrDefaultAsync(u =>
-                    u.Username == username &&
-                    u.PasswordHash == passwordHash &&
-                    u.IsActive == true &&
-                    u.IsDeleted != true
-                );
-
-
-            // ============================================
-            // INVALID LOGIN
-            // ============================================
+                .FirstOrDefaultAsync(x => x.Username == username
+                    && x.PasswordHash == Hash(password)
+                    && x.Role == "SystemAdmin"
+                    && x.IsActive == true && x.IsDeleted != true);
 
             if (user == null)
             {
-                await CreateActivityLog(
-                    null,
-                    username,
-                    null,
-                    "Login Failed",
-                    "Invalid username or password.",
-                    "Login",
-                    "Login"
-                );
-
-
-                ViewBag.Error =
-                    "Invalid Username or Password.";
-
+                await Log(null, username, "SystemAdmin", "Login Failed", "Invalid SystemAdmin credentials.", "Login", "SystemAdminLogin");
+                ViewBag.Error = "Invalid SystemAdmin credentials.";
                 return View();
             }
 
+            SetSession(user);
+            await Log(user.Id, user.Username, "SystemAdmin", "Login", "SystemAdmin logged in.", "Login", "SystemAdminLogin");
 
-            // ============================================
-            // CHECK SUPPORTED ROLE
-            // ============================================
-
-            if (user.Role != "Admin" &&
-                user.Role != "Senior" &&
-                user.Role != "Junior")
-            {
-                await CreateActivityLog(
-                    user.Id,
-                    user.Username,
-                    user.Role,
-                    "Login Failed",
-                    "User account has an unsupported role.",
-                    "Login",
-                    "Login"
-                );
-
-
-                ViewBag.Error =
-                    "Your account role is not supported.";
-
-                return View();
-            }
-
-
-            // ============================================
-            // CREATE SESSION
-            // ============================================
-
-            SetUserSession(user);
-
-
-            // ============================================
-            // ACTIVITY LOG - LOGIN
-            // ============================================
-
-            await CreateActivityLog(
-                user.Id,
-                user.Username,
-                user.Role,
-                "Login",
-                $"{user.Role} logged in successfully.",
-                "Login",
-                "Login"
-            );
-
-
-            // ============================================
-            // CREATE ONE-DAY LOGIN COOKIE
-            // ============================================
-
-            var cookieOptions = new CookieOptions
-            {
-                HttpOnly = true,
-
-                Secure = Request.IsHttps,
-
-                SameSite = SameSiteMode.Lax,
-
-                // ----------------------------------------
-                // Cookie expires after 24 hours
-                // ----------------------------------------
-
-                Expires =
-                    DateTimeOffset.Now.AddDays(1),
-
-                IsEssential = true
-            };
-
-
-            Response.Cookies.Append(
-                LoginCookieName,
-                user.Id.ToString(),
-                cookieOptions
-            );
-
-
-            // ============================================
-            // REDIRECT USER
-            // ============================================
-
-            return RedirectUserByRole(user);
+            Response.Cookies.Append(SysAdminCookie, user.Id.ToString(), CookieOpts(TimeSpan.FromHours(8)));
+            return RedirectToAction("Dashboard", "SystemAdmin");
         }
-
-
-        // ============================================
-        // LOGOUT
-        // ============================================
 
         [HttpGet]
         public async Task<IActionResult> Logout()
         {
-            // ============================================
-            // GET CURRENT SESSION INFORMATION
-            // BEFORE CLEAR
-            // ============================================
-
-            var userId =
-                HttpContext.Session.GetInt32(
-                    "UserId"
-                );
-
-            var username =
-                HttpContext.Session.GetString(
-                    "Username"
-                );
-
-            var role =
-                HttpContext.Session.GetString(
-                    "UserRole"
-                );
-
-
-            // ============================================
-            // ACTIVITY LOG - LOGOUT
-            // ============================================
+            var userId = HttpContext.Session.GetInt32("UserId");
+            var username = HttpContext.Session.GetString("Username");
+            var role = HttpContext.Session.GetString("UserRole");
 
             if (userId != null)
-            {
-                await CreateActivityLog(
-                    userId.Value,
-                    username,
-                    role,
-                    "Logout",
-                    $"{role} logged out successfully.",
-                    "Login",
-                    "Logout"
-                );
-            }
+                await Log(userId, username, role, "Logout", $"{role} logged out.", "Login", "Logout");
 
-
-            // ============================================
-            // CLEAR SESSION
-            // ============================================
-
+            bool wasSysAdmin = role == "SystemAdmin";
             HttpContext.Session.Clear();
+            Response.Cookies.Delete(UserCookie);
+            Response.Cookies.Delete(SysAdminCookie);
 
-
-            // ============================================
-            // DELETE ONE-DAY LOGIN COOKIE
-            // ============================================
-
-            Response.Cookies.Delete(
-                LoginCookieName
-            );
-
-
-            // ============================================
-            // REDIRECT TO LOGIN
-            // ============================================
-
-            return RedirectToAction(
-                "Login",
-                "Login"
-            );
+            return wasSysAdmin
+                ? RedirectToAction("SystemAdminLogin", "Login")
+                : RedirectToAction("Login", "Login");
         }
-
-
-        // ============================================
-        // SET USER SESSION
-        // ============================================
-
-        private void SetUserSession(User user)
+        private void SetSession(User user)
         {
-            // ============================================
-            // COMMON SESSION
-            // ============================================
+            HttpContext.Session.SetInt32("UserId", user.Id);
+            HttpContext.Session.SetString("Username", user.Username);
+            HttpContext.Session.SetString("UserRole", user.Role ?? "");
+            HttpContext.Session.SetString("SessionStartTime", DateTime.Now.ToString());
 
-            HttpContext.Session.SetInt32(
-                "UserId",
-                user.Id
-            );
+            if (user.ShopId != null)
+                HttpContext.Session.SetInt32("ShopId", user.ShopId.Value);
 
-            HttpContext.Session.SetString(
-                "Username",
-                user.Username
-            );
-
-            HttpContext.Session.SetString(
-                "UserRole",
-                user.Role ?? ""
-            );
-
-            HttpContext.Session.SetString(
-                "SessionStartTime",
-                DateTime.Now.ToString()
-            );
-
-
-            // ============================================
-            // ADMIN SESSION
-            // ============================================
-
-            if (user.Role == "Admin")
+            switch (user.Role)
             {
-                HttpContext.Session.SetInt32(
-                    "AdminId",
-                    user.Id
-                );
+                case "SystemAdmin":
+                    HttpContext.Session.SetInt32("SystemAdminId", user.Id);
+                    break;
 
-                HttpContext.Session.SetString(
-                    "AdminUsername",
-                    user.Username
-                );
+                case "ShopAdmin":
+                    HttpContext.Session.SetInt32("ShopAdminId", user.Id);
+                    HttpContext.Session.SetString("ShopName", user.Shop?.ShopName ?? "");
+                    break;
 
-                HttpContext.Session.SetString(
-                    "AdminRole",
-                    user.Role
-                );
-            }
-
-
-            // ============================================
-            // TECHNICIAN SESSION
-            // Senior + Junior
-            // ============================================
-
-            if (user.Role == "Senior" ||
-                user.Role == "Junior")
-            {
-                HttpContext.Session.SetString(
-                    "TechnicianRole",
-                    user.Role
-                );
-
-
-                // ----------------------------------------
-                // Existing Technician Profile
-                // ----------------------------------------
-
-                if (user.TechnicianId != null)
-                {
-                    HttpContext.Session.SetInt32(
-                        "TechnicianId",
-                        user.TechnicianId.Value
-                    );
-
-                    HttpContext.Session.SetString(
-                        "TechnicianName",
-                        user.Username
-                    );
-                }
+                case "TechnicianGroupAccount": 
+                    if (user.GroupId != null)
+                    {
+                        HttpContext.Session.SetInt32("TechnicianGroupId", user.GroupId.Value);
+                        HttpContext.Session.SetString("TechnicianGroupName",
+                            user.Group?.GroupName ?? "");
+                    }
+                    break;
             }
         }
-
-
-        // ============================================
-        // REDIRECT USER BY ROLE
-        // ============================================
-
-        private IActionResult RedirectUserByRole(
-            User user)
+        private IActionResult RedirectByRole(string? role) => role switch
         {
-            // ============================================
-            // ADMIN
-            // ============================================
+            "SystemAdmin" => RedirectToAction("Dashboard", "SystemAdmin"),
+            "ShopAdmin" => RedirectToAction("Dashboard", "ShopAdmin"),
+            "TechnicianGroupAccount" => RedirectToAction("Dashboard", "TechnicianService"),
+            _ => RedirectToAction("Login", "Login")
+        };
+        private static bool ShopOk(User user) =>
+            user.ShopId == null || (user.Shop != null && user.Shop.IsActive && !user.Shop.IsDeleted);
 
-            if (user.Role == "Admin")
-            {
-                return RedirectToAction(
-                    "Dashboard",
-                    "Admin"
-                );
-            }
-
-
-            // ============================================
-            // SENIOR / JUNIOR
-            // ============================================
-
-            if (user.Role == "Senior" ||
-                user.Role == "Junior")
-            {
-                // ----------------------------------------
-                // Technician Profile Not Created
-                // ----------------------------------------
-
-                if (user.TechnicianId == null)
-                {
-                    return RedirectToAction(
-                        "Create",
-                        "Technicians"
-                    );
-                }
-
-
-                // ----------------------------------------
-                // Technician Dashboard
-                // ----------------------------------------
-
-                return RedirectToAction(
-                    "Dashboard",
-                    "TechnicianService"
-                );
-            }
-
-
-            // ============================================
-            // UNKNOWN ROLE
-            // ============================================
-
-            HttpContext.Session.Clear();
-
-            Response.Cookies.Delete(
-                LoginCookieName
-            );
-
-
-            return RedirectToAction(
-                "Login",
-                "Login"
-            );
-        }
-
-
-        // ============================================
-        // CREATE ACTIVITY LOG
-        // ============================================
-
-        private async Task CreateActivityLog(
-            int? userId,
-            string? username,
-            string? role,
-            string action,
-            string? description,
-            string? controller,
-            string? actionName)
+        private static CookieOptions CookieOpts(TimeSpan span) => new()
         {
+            HttpOnly = true,
+            SameSite = SameSiteMode.Lax,
+            Expires = DateTimeOffset.Now.Add(span),
+            IsEssential = true
+        };
 
-            var ipAddress =
-                HttpContext.Connection
-                    .RemoteIpAddress?
-                    .ToString();
-
-            var activityLog = new ActivityLog
+        private async Task Log(int? userId, string? username, string? role,
+            string action, string? desc, string? controller, string? actionName)
+        {
+            _context.ActivityLogs.Add(new ActivityLog
             {
                 UserId = userId,
-
                 Username = username,
-
                 Role = role,
-
+                ShopId = HttpContext.Session.GetInt32("ShopId"),
                 Action = action,
-
-                Description = description,
-
+                Description = desc,
                 Controller = controller,
-
                 ActionName = actionName,
-
-                IpAddress = ipAddress,
-
+                IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
                 CreatedAt = DateTime.Now
-            };
-
-            _context.ActivityLogs.Add(
-                activityLog
-            );
-
+            });
             await _context.SaveChangesAsync();
         }
 
-
-        // ============================================
-        // SHA256 PASSWORD HASH
-        // ============================================
-
-        private string ComputeSha256Hash(
-            string rawData)
+        private static string Hash(string raw)
         {
-            using var sha256 =
-                SHA256.Create();
-
-
-            var bytes =
-                sha256.ComputeHash(
-                    Encoding.UTF8.GetBytes(rawData)
-                );
-
-
-            return Convert.ToBase64String(
-                bytes
-            );
+            using var sha = SHA256.Create();
+            return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(raw)));
         }
     }
 }

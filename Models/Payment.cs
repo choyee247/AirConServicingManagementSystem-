@@ -66,6 +66,8 @@ public partial class Payment
     [Column(TypeName = "datetime")]
     public DateTime? UpdatedAt { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("ServiceRecordId")]
     [InverseProperty("Payments")]
     public virtual ServiceRecord ServiceRecord { get; set; } = null!;

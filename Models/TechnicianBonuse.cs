@@ -36,6 +36,8 @@ public partial class TechnicianBonuse
     [Column(TypeName = "datetime")]
     public DateTime? DeletedAt { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("TechnicianId")]
     [InverseProperty("TechnicianBonuses")]
     public virtual ServiceTechnician Technician { get; set; } = null!;

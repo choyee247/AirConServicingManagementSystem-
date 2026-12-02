@@ -30,6 +30,8 @@ public partial class Notification
 
     public int? ServiceRequestId { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("ServiceReminderId")]
     [InverseProperty("Notifications")]
     public virtual ServiceReminder? ServiceReminder { get; set; }

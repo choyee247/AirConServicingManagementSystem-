@@ -33,6 +33,10 @@ public partial class Appointment
 
     public int? CreatedByUserId { get; set; }
 
+    public int? ShopId { get; set; }
+
+    public int? GroupId { get; set; }
+
     [InverseProperty("Appointment")]
     public virtual ICollection<AppointmentReassign> AppointmentReassigns { get; set; } = new List<AppointmentReassign>();
 
@@ -44,6 +48,10 @@ public partial class Appointment
     [InverseProperty("Appointments")]
     public virtual Customer Customer { get; set; } = null!;
 
+    [ForeignKey("GroupId")]
+    [InverseProperty("Appointments")]
+    public virtual TechnicianGroup? Group { get; set; }
+
     [InverseProperty("ParentAppointment")]
     public virtual ICollection<Appointment> InverseParentAppointment { get; set; } = new List<Appointment>();
 
@@ -53,6 +61,10 @@ public partial class Appointment
 
     [InverseProperty("Appointment")]
     public virtual ICollection<ServiceRequest> ServiceRequests { get; set; } = new List<ServiceRequest>();
+
+    [ForeignKey("ShopId")]
+    [InverseProperty("Appointments")]
+    public virtual Shop? Shop { get; set; }
 
     [ForeignKey("TechnicianId")]
     [InverseProperty("Appointments")]

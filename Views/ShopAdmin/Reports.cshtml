@@ -1,0 +1,28 @@
+﻿@{
+    ViewData["Title"] = "Reports";
+    Layout = "~/Views/Shared/_ShopAdminLayout.cshtml";
+}
+
+<div class="sa-grid-2">
+    <div class="sa-card" style="border-left:5px solid #2c8c99;">
+        <div class="sa-title"><i class="fas fa-calendar-check"></i> Appointments</div>
+        <h2 style="font-weight:800; color:#1a6b77; margin:0;">@ViewBag.TotalAppointments</h2>
+        <div style="margin-top:.7rem; display:flex; gap:1rem; flex-wrap:wrap; font-size:.85rem;">
+            <span><span class="sa-badge sa-badge-success">@ViewBag.CompletedAppointments</span> Completed</span>
+            <span><span class="sa-badge sa-badge-warning">@ViewBag.PendingAppointments</span> Pending</span>
+        </div>
+    </div>
+
+    <div class="sa-card" style="border-left:5px solid #27ae60;">
+        <div class="sa-title"><i class="fas fa-file-lines"></i> Service Records</div>
+        <h2 style="font-weight:800; color:#1a6b77; margin:0;">@ViewBag.TotalServiceRecords</h2>
+        <p style="color:#8ba3ae; margin-top:.7rem; font-size:.85rem;">Total services completed in your shop.</p>
+    </div>
+</div>
+
+<div class="sa-card">
+    <div class="sa-title"><i class="fas fa-chart-pie"></i> Summary</div>
+    <p style="color:#5f7a88; font-size:.9rem;">
+        Detailed reports can be exported from this page. Use the filters above on each module to view data by date range.
+    </p>
+</div>

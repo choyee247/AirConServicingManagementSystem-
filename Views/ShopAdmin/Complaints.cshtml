@@ -1,0 +1,59 @@
+﻿@{
+    ViewData["Title"] = "Complaints";
+    Layout = "~/Views/Shared/_ShopAdminLayout.cshtml";
+    var list = Model as List<AirConServicingManagementSystem.Models.Complaint> ?? new();
+    string? status = ViewBag.Status;
+}
+
+<div class="sa-card">
+    <div class="sa-title"><i class="fas fa-triangle-exclamation"></i> Complaints (@list.Count)</div>
+    <form method="get" class="sa-filter" style="grid-template-columns:1fr auto;">
+        <div>
+            <label class="sa-label">Status</label>
+            <select name="status" class="sa-select">
+                <option value="">All</option>
+                <option value="New" selected="@(status == "New")">New</option>
+                <option value="In Progress" selected="@(status == "In Progress")">In Progress</option>
+                <option value="Resolved" selected="@(status == "Resolved")">Resolved</option>
+            </select>
+        </div>
+        <div style="display:flex; gap:.5rem;">
+            <button class="sa-btn"><i class="fas fa-filter"></i> Filter</button>
+            <a asp-action="Complaints" class="sa-btn sa-btn-outline">Clear</a>
+        </div>
+    </form>
+</div>
+
+<div class="sa-card">
+    <div class="sa-table-wrap">
+        <table class="sa-table">
+            <thead>
+                <tr><th>#</th><th>Title</th><th>Customer</th><th>Technician</th><th>Status</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+                @if (list.Any())
+                {
+                    int i = 1;
+                    foreach (var c in list)
+                    {
+                        string cls = c.Status == "Resolved" ? "sa-badge-success"
+                        : c.Status == "In Progress" ? "sa-badge-primary" : "sa-badge-warning";
+                        <tr>
+                            <td>@i</td>
+                            <td><strong>@c.Title</strong></td>
+                            <td>@c.Customer?.Name</td>
+                            <td>@c.Technician?.Name</td>
+                            <td><span class="sa-badge @cls">@c.Status</span></td>
+                            <td>@c.CreatedAt.ToString("dd MMM yyyy")</td>
+                        </tr>
+                        i++;
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="6" class="sa-empty">No complaints</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

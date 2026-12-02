@@ -20,6 +20,8 @@ public partial class ServiceExpense
     [Column(TypeName = "decimal(18, 2)")]
     public decimal? Amount { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("ServiceRecordId")]
     [InverseProperty("ServiceExpenses")]
     public virtual ServiceRecord? ServiceRecord { get; set; }

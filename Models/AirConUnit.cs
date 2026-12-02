@@ -50,6 +50,8 @@ public partial class AirConUnit
 
     public int? ServiceId { get; set; }
 
+    public int? ShopId { get; set; }
+
     [ForeignKey("BrandId")]
     [InverseProperty("AirConUnits")]
     public virtual AirConBrand Brand { get; set; } = null!;
