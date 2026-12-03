@@ -1,7 +1,11 @@
 ﻿@model AirConServicingManagementSystem.ViewModels.AddAirConUnitViewModel
 @{
-    ViewData["Title"] = "Add AirCon Units";
+    ViewData["Title"] = ViewBag.IsEdit == true ? "Edit AirCon Unit" : "Add AirCon Units";
     Layout = "~/Views/Shared/_TechnicianLayout.cshtml";
+    bool isEdit = ViewBag.IsEdit == true;
+    var items = Model.Items != null && Model.Items.Any()
+        ? Model.Items
+        : new List<AirConServicingManagementSystem.ViewModels.CartAirConItem> { new() };
 }
 
 <style>
@@ -125,9 +129,30 @@
             gap: .35rem;
         }
 
-            .ac-item-head .t .chev {
-                transition: transform .2s;
-            }
+        .ac-item-head .summary {
+            display: none;
+            font-size: .68rem;
+            font-weight: 600;
+            color: #6b7c85;
+            margin-left: .15rem;
+        }
+
+    .ac-item.collapsed .ac-item-head .summary {
+        display: inline;
+    }
+
+    .ac-item-head .summary .sep {
+        color: #b0bec5;
+        margin: 0 .2rem;
+    }
+
+    .ac-item-head .summary .sum-brand {
+        color: #1a6b77;
+    }
+
+    .ac-item-head .summary .sum-type {
+        color: #b9770e;
+    }
 
     .ac-item.collapsed .ac-item-head .t .chev {
         transform: rotate(-90deg);
@@ -286,111 +311,129 @@
                 <span class="c3">Total: <span id="totalCount">0</span></span>
             </div>
 
-            <form asp-controller="AirConUnit" asp-action="Create" method="post" id="airconForm">
+            <form asp-controller="AirConUnit" asp-action="@(isEdit ? "Edit" : "Create")" method="post" id="airconForm">
                 <input type="hidden" asp-for="ServiceId" />
+                @if (isEdit)
+                {
+                    <input type="hidden" name="Id" value="@ViewBag.EditId" />
+                }
 
                 <div id="airconContainer">
-                    <div class="ac-item" data-index="0">
-                        <div class="ac-item-head">
-                            <span class="t"><i class="fas fa-chevron-down chev"></i><i class="fas fa-snowflake"></i>AirCon #1</span>
-                            <div class="actions">
-                                <button type="button" class="btn-add-sm addAircon" title="Add New"><i class="fas fa-plus"></i></button>
-                                <button type="button" class="btn-dup duplicateAircon" title="Duplicate"><i class="fas fa-copy"></i></button>
-                                <button type="button" class="btn-remove removeAircon" style="display:none;" title="Remove"><i class="fas fa-trash"></i></button>
+                    @{
+                        int idx = 0;
+                    }
+                    @foreach (var item in items)
+                    {
+                        <div class="ac-item" data-index="@idx">
+                            <div class="ac-item-head">
+                                <span class="t">
+                                    <i class="fas fa-chevron-down chev"></i>
+                                    <i class="fas fa-snowflake"></i>AirCon #@(idx + 1)
+                                    <span class="summary"></span>
+                                </span>
+                                <div class="actions">
+                                    <button type="button" class="btn-add-sm addAircon" title="Add New"><i class="fas fa-plus"></i></button>
+                                    <button type="button" class="btn-dup duplicateAircon" title="Duplicate"><i class="fas fa-copy"></i></button>
+                                    <button type="button" class="btn-remove removeAircon" style="display:none;" title="Remove"><i class="fas fa-trash"></i></button>
+                                </div>
                             </div>
-                        </div>
 
-                        <div class="ac-item-body">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <label class="lbl">Brand</label>
-                                    <div class="input-group input-group-sm">
-                                        <select class="form-select brandSelect" name="Items[0].BrandId">
-                                            <option value="">-- Select Brand --</option>
-                                            @foreach (var brand in ViewBag.Brands)
+                            <div class="ac-item-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label class="lbl">Brand</label>
+                                        <div class="input-group input-group-sm">
+                                            <select class="form-select brandSelect" name="Items[@idx].BrandId">
+                                                <option value="">-- Select Brand --</option>
+                                                @foreach (var brand in ViewBag.Brands)
+                                                {
+                                                    <option value="@brand.Id" selected="@(item.BrandId == brand.Id)">@brand.BrandName</option>
+                                                }
+                                            </select>
+                                            <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#createBrandModal" title="Add New Brand">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="lbl">Model</label>
+                                        <div class="input-group input-group-sm">
+                                            <select class="form-select modelSelect" name="Items[@idx].ModelId">
+                                                <option value="">-- Select Model --</option>
+                                                @if (item.ModelId > 0)
+                                                {
+                                                    <option value="@item.ModelId" selected>@item.ModelName</option>
+                                                }
+                                            </select>
+                                            <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#createModelModal" title="Add New Model">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-2">
+                                    <div class="col-md-6">
+                                        <label class="lbl">Serial Number</label>
+                                        <input class="form-control serialInput" name="Items[@idx].SerialNumber" value="@item.SerialNumber" placeholder="Serial Number" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="lbl">Capacity HP</label>
+                                        <select class="form-select capacitySelect" name="Items[@idx].CapacityHp">
+                                            @foreach (var hp in new[] { "0.5", "1", "1.5", "2", "2.5", "3" })
                                             {
-                                                <option value="@brand.Id">@brand.BrandName</option>
+                                                <option selected="@(item.CapacityHp?.ToString() == hp)">@hp</option>
                                             }
                                         </select>
-                                        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#createBrandModal" title="Add New Brand">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
                                     </div>
                                 </div>
-                                <div class="col-md-6">
-                                    <label class="lbl">Model</label>
-                                    <div class="input-group input-group-sm">
-                                        <select class="form-select modelSelect" name="Items[0].ModelId">
-                                            <option value="">-- Select Model --</option>
+
+                                <div class="row mt-2">
+                                    <div class="col-md-6">
+                                        <label class="lbl">AirCon Type</label>
+                                        <select class="form-select airconTypeSelect" name="Items[@idx].AirConType">
+                                            <option value="">-- Select --</option>
+                                            @foreach (var t in new[] { "Window", "Wall Split", "Cassette", "Ceiling Duct", "Floor Standing" })
+                                            {
+                                                <option selected="@(item.AirConType == t)">@t</option>
+                                            }
                                         </select>
-                                        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#createModelModal" title="Add New Model">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="lbl">Installation Type</label>
+                                        <select class="form-select installType" name="Items[@idx].InstallationType">
+                                            <option value="">-- Select --</option>
+                                            <option value="Existing" selected="@(item.InstallationType == "Existing")">Service</option>
+                                            <option value="New" selected="@(item.InstallationType == "New")">New Installation</option>
+                                        </select>
                                     </div>
                                 </div>
-                            </div>
 
-                            <div class="row mt-2">
-                                <div class="col-md-6">
-                                    <label class="lbl">Serial Number</label>
-                                    <input class="form-control serialInput" name="Items[0].SerialNumber" placeholder="Serial Number" />
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="lbl">Capacity HP</label>
-                                    <select class="form-select capacitySelect" name="Items[0].CapacityHp">
-                                        <option>0.5</option>
-                                        <option>1</option>
-                                        <option>1.5</option>
-                                        <option>2</option>
-                                        <option>2.5</option>
-                                        <option>3</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="row mt-2">
-                                <div class="col-md-6">
-                                    <label class="lbl">AirCon Type</label>
-                                    <select class="form-select airconTypeSelect" name="Items[0].AirConType">
-                                        <option value="">-- Select --</option>
-                                        <option>Window</option>
-                                        <option>Wall Split</option>
-                                        <option>Cassette</option>
-                                        <option>Ceiling Duct</option>
-                                        <option>Floor Standing</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="lbl">Installation Type</label>
-                                    <select class="form-select installType" name="Items[0].InstallationType">
-                                        <option value="">-- Select --</option>
-                                        <option value="Existing">Service</option>
-                                        <option value="New">New Installation</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="warranty-area" style="display:none;">
-                                <div class="row">
-                                    <div class="col-md-4">
-                                        <label class="lbl">Installation Date</label>
-                                        <input type="date" class="form-control installationDateInput" name="Items[0].InstallationDate" />
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="lbl">Contract Start</label>
-                                        <input type="date" class="form-control contractStartInput" name="Items[0].ContractStartDate" />
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="lbl">Contract End</label>
-                                        <input type="date" class="form-control contractEndInput" name="Items[0].ContractEndDate" />
+                                <div class="warranty-area" style="@(item.InstallationType == "New" ? "" : "display:none;")">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <label class="lbl">Installation Date</label>
+                                            <input type="date" class="form-control installationDateInput" name="Items[@idx].InstallationDate" value="@(item.InstallationDate?.ToString("yyyy-MM-dd"))" />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="lbl">Contract Start</label>
+                                            <input type="date" class="form-control contractStartInput" name="Items[@idx].ContractStartDate" value="@(item.ContractStartDate?.ToString("yyyy-MM-dd"))" />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="lbl">Contract End</label>
+                                            <input type="date" class="form-control contractEndInput" name="Items[@idx].ContractEndDate" value="@(item.ContractEndDate?.ToString("yyyy-MM-dd"))" />
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                        idx++;
+                    }
                 </div>
 
-                <button type="submit" class="btn-save"><i class="fas fa-save"></i>Save All AirCon</button>
+                <button type="submit" class="btn-save">
+                    <i class="fas fa-save"></i>@(isEdit ? "Update AirCon" : "Save All AirCon")
+                </button>
             </form>
         </div>
     </div>
@@ -402,8 +445,8 @@
 @section Scripts {
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script>
-        $(document).ready(function () {
-            let index = 0;
+                    $(document).ready(function () {
+            let index = @(items.Count - 1);
 
             function refreshCount() {
                 let newCount = 0, oldCount = 0, total = 0;
@@ -420,13 +463,24 @@
 
             function refreshNumber() {
                 $(".ac-item").each(function (i) {
-                    $(this).find(".ac-item-head .t").html(`<i class="fas fa-chevron-down chev"></i><i class="fas fa-snowflake"></i>AirCon #${i + 1}`);
+                    $(this).find(".ac-item-head .t").html(`<i class="fas fa-chevron-down chev"></i><i class="fas fa-snowflake"></i>AirCon #${i + 1}<span class="summary"></span>`);
+                });
+            }
+
+            function refreshSummary() {
+                $(".ac-item").each(function () {
+                    let brandText = $(this).find(".brandSelect option:selected").text().trim();
+                    let typeText = $(this).find(".airconTypeSelect option:selected").text().trim();
+                    let summary = $(this).find(".summary");
+                    let parts = [];
+                    if (brandText && brandText !== "-- Select Brand --") parts.push(`<span class="sum-brand">${brandText}</span>`);
+                    if (typeText && typeText !== "-- Select --") parts.push(`<span class="sum-type">${typeText}</span>`);
+                    summary.html(parts.join('<span class="sep">•</span>'));
                 });
             }
 
             function checkDuplicateSerials() {
-                let serials = {};
-                let duplicates = [];
+                let serials = {}, duplicates = [];
                 $(".serialInput").each(function () {
                     let v = ($(this).val() || "").trim().toLowerCase();
                     $(this).closest(".ac-item").removeClass("is-invalid");
@@ -435,9 +489,7 @@
                         $(this).closest(".ac-item").addClass("is-invalid");
                         serials[v].closest(".ac-item").addClass("is-invalid");
                         duplicates.push(v);
-                    } else {
-                        serials[v] = $(this);
-                    }
+                    } else serials[v] = $(this);
                 });
                 return duplicates;
             }
@@ -467,22 +519,22 @@
                 source.find("select").val("");
                 source.find(".warranty-area").hide();
                 source.find(".modelSelect").html('<option value="">-- Select Model --</option>');
+                source.find(".summary").html("");
                 renumberNames(source);
                 return source;
             }
 
             function addNewItem() {
                 index++;
-                let html = createItem();
-                $("#airconContainer").append(html);
+                $("#airconContainer").append(createItem());
                 refreshNumber();
                 refreshCount();
                 toggleRemoveButtons();
+                refreshSummary();
             }
 
             function duplicateItem(source) {
                 index++;
-
                 let brandVal = source.find(".brandSelect").val();
                 let modelHtml = source.find(".modelSelect").html();
                 let modelVal = source.find(".modelSelect").val();
@@ -496,7 +548,6 @@
                 let html = source.clone(false);
                 html.attr("data-index", index);
                 html.removeClass("is-invalid collapsed");
-
                 html.find(".brandSelect").val(brandVal);
                 html.find(".modelSelect").html(modelHtml).val(modelVal);
                 html.find(".capacitySelect").val(capVal);
@@ -506,35 +557,31 @@
                 html.find(".contractStartInput").val(contractStartVal);
                 html.find(".contractEndInput").val(contractEndVal);
                 html.find(".serialInput").val("");
-
+                html.find(".summary").html("");
                 if (installVal === "New") html.find(".warranty-area").show();
                 else html.find(".warranty-area").hide();
-
                 renumberNames(html);
                 source.after(html);
                 refreshNumber();
                 refreshCount();
                 toggleRemoveButtons();
+                refreshSummary();
             }
 
             $(document).on("click", ".ac-item-head", function (e) {
                 if ($(e.target).closest("button").length) return;
                 $(this).closest(".ac-item").toggleClass("collapsed");
+                refreshSummary();
             });
 
-            $(document).on("click", ".addAircon", function () {
-                addNewItem();
-            });
-
-            $(document).on("click", ".duplicateAircon", function () {
-                duplicateItem($(this).closest(".ac-item"));
-            });
-
+            $(document).on("click", ".addAircon", () => addNewItem());
+            $(document).on("click", ".duplicateAircon", function () { duplicateItem($(this).closest(".ac-item")); });
             $(document).on("click", ".removeAircon", function () {
                 $(this).closest(".ac-item").remove();
                 refreshNumber();
                 refreshCount();
                 toggleRemoveButtons();
+                refreshSummary();
                 checkDuplicateSerials();
             });
 
@@ -548,9 +595,8 @@
                 refreshCount();
             });
 
-            $(document).on("input change", ".serialInput", function () {
-                checkDuplicateSerials();
-            });
+            $(document).on("change input", ".brandSelect, .airconTypeSelect", refreshSummary);
+            $(document).on("input change", ".serialInput", checkDuplicateSerials);
 
             $(document).on("change", ".brandSelect", function () {
                 let brandId = $(this).val();
@@ -591,28 +637,20 @@
                     success: function (res) {
                         if (res.success) {
                             $('.ac-item').each(function () {
-                                var brandSel = $(this).find('.brandSelect');
-                                var modelSel = $(this).find('.modelSelect');
-                                if (parseInt(brandSel.val()) === res.brandId) {
-                                    modelSel.append(`<option value="${res.id}">${res.name}</option>`);
+                                if (parseInt($(this).find('.brandSelect').val()) === res.brandId) {
+                                    $(this).find('.modelSelect').append(`<option value="${res.id}">${res.name}</option>`);
                                 }
                             });
-                            var modalEl = document.getElementById('createModelModal');
-                            var modal = bootstrap.Modal.getInstance(modalEl);
-                            if (modal) modal.hide();
+                            bootstrap.Modal.getInstance(document.getElementById('createModelModal'))?.hide();
                             $('#createModelForm')[0].reset();
-                        } else {
-                            alert(res.message);
-                        }
+                        } else alert(res.message);
                     },
-                    error: function () { alert('Failed to save model.'); }
+                    error: () => alert('Failed to save model.')
                 });
             });
 
             $('#createModelModal').on('show.bs.modal', function () {
-                var activeBrand = $('.ac-item .brandSelect').filter(function () {
-                    return $(this).val() !== '';
-                }).first().val();
+                var activeBrand = $('.ac-item .brandSelect').filter(function () { return $(this).val() !== ''; }).first().val();
                 if (activeBrand) $('#modelBrandSelect').val(activeBrand);
             });
 
@@ -630,20 +668,17 @@
                             $('.brandSelect').each(function () {
                                 $(this).append(`<option value="${res.id}">${res.name}</option>`);
                             });
-                            var modalEl = document.getElementById('createBrandModal');
-                            var modal = bootstrap.Modal.getInstance(modalEl);
-                            if (modal) modal.hide();
+                            bootstrap.Modal.getInstance(document.getElementById('createBrandModal'))?.hide();
                             $('#createBrandForm')[0].reset();
-                        } else {
-                            alert(res.message);
-                        }
+                        } else alert(res.message);
                     },
-                    error: function () { alert('Failed to save brand.'); }
+                    error: () => alert('Failed to save brand.')
                 });
             });
 
             refreshCount();
             toggleRemoveButtons();
+            refreshSummary();
         });
     </script>
 }

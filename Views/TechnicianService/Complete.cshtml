@@ -72,6 +72,7 @@
     }
 
     .cs-sec {
+        justify-content: space-between;
         font-size: .78rem;
         font-weight: 700;
         color: #1a6b77;
@@ -87,6 +88,22 @@
             margin-top: 0;
         }
 
+    .cs-th {
+        justify-content: space-between;
+        font-size: .78rem;
+        font-weight: 700;
+        color: #1a6b77;
+        margin: .8rem 0 .5rem;
+        padding-bottom: .3rem;
+        border-bottom: 2px solid #e0f2f4;
+        /* display: flex; */
+        align-items: center;
+        gap: .35rem;
+    }
+
+        .cs-th:first-child {
+            margin-top: 0;
+        }
     .cs-unit {
         background: #f8fafa;
         border: 1px solid #eef2f4;
@@ -234,11 +251,14 @@
             border-color: #2c8c99;
         }
 
-    .selected-problems-text {
-        margin-top: 8px;
-        color: #64748b;
-        font-size: 13px;
-    }
+/*     .selected-problems-text {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .35rem;
+        margin-top: .4rem;
+        font-size: .68rem;
+        color: #6b7c85;
+    } */
 
     .problem-modal {
         display: none;
@@ -267,27 +287,29 @@
         flex-direction: column;
     }
 
-    .problem-modal-header {
+   /*  .problem-modal-header {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        padding: 18px 20px;
-        border-bottom: 1px solid #eee;
+        gap: .6rem;
+        padding: .7rem 1rem;
+        border-bottom: 1px solid #eef2f4;
     }
 
         .problem-modal-header h5 {
             margin: 0;
+            font-size: .85rem;
             font-weight: 700;
-            color: #2c8c99;
-        }
+            color: #1a6b77;
+            white-space: nowrap;
+        } */
 
-    .problem-close-btn {
+/*     .problem-close-btn {
         border: none;
         background: none;
         font-size: 28px;
         color: #777;
         cursor: pointer;
-    }
+    } */
 
     .problem-modal-body {
         padding: 15px 20px;
@@ -343,6 +365,61 @@
         .problem-option span {
             font-size: 14px;
         }
+
+    .problem-modal-header {
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        /* padding: .7rem 1rem; */
+       /*  border-bottom: 1px solid #eef2f4; */
+        flex-wrap: wrap;
+    }
+
+        .problem-modal-header h5 {
+            margin: 0;
+            font-size: .85rem;
+            font-weight: 700;
+            color: #1a6b77;
+            white-space: nowrap;
+        }
+
+    .selected-problems-text {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .3rem;
+        flex: 1;
+        min-width: 0;
+        font-size: .65rem;
+        color: #6b7c85;
+    }
+
+    .problem-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: .25rem;
+        padding: .15rem .5rem;
+        border-radius: 20px;
+        font-size: .62rem;
+        font-weight: 600;
+        border: 1px solid;
+        line-height: 1.2;
+    }
+
+        .problem-chip .chip-x {
+            cursor: pointer;
+            font-size: .72rem;
+            opacity: .7;
+            line-height: 1;
+        }
+
+            .problem-chip .chip-x:hover {
+                opacity: 1;
+            }
+
+    .problem-close-btn {
+        margin-left: auto;
+        flex-shrink: 0;
+    }
 
     .problem-modal-footer {
         display: flex;
@@ -459,8 +536,8 @@
         padding: .35rem;
         font-size: .72rem;
         font-weight: 600;
-        width: 100%;
-        margin-bottom: .5rem;
+       /*  width: 100%; */
+        /* margin-bottom: .5rem; */
         cursor: pointer;
     }
 
@@ -747,7 +824,18 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" asp-for="ServiceId" />
 
-                <div class="cs-sec"><i class="fas fa-snowflake"></i> Service Units</div>
+                @* <div class="cs-sec"><i class="fas fa-snowflake"></i> Service Units</div> *@
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold" style="color:#1a6b77; font-size:.8rem;">
+                        <i class="fas fa-snowflake"></i> A/C Unit
+                    </span>
+                    <a asp-controller="AirConUnit"
+                       asp-action="Edit"
+                       asp-route-serviceId="@Model.ServiceId"
+                       class="btn btn-warning btn-sm">
+                        <i class="fas fa-edit"></i>
+                    </a>
+                </div>
                 @if (Model.Units.Any(x => x.InstallationType == "Existing"))
                 {
                     for (int i = 0; i < Model.Units.Count; i++)
@@ -758,12 +846,18 @@
                             <div class="cs-unit">
                                 <div class="cs-unit-head">
                                     <div class="cs-unit-name">
-                                        <i class="fas fa-snowflake"></i>@unit.BrandName @unit.ModelName
-                                        <span class="badge" style="background:#f39c12;">Existing</span>
+                                        @* <i class="fas fa-snowflake"></i> *@ @unit.BrandName - @unit.ModelName
+                                        <span class="lbl">(Total: <span class="num">@unit.TotalQuantity)</span></span>
                                     </div>
-                                    <div class="cs-unit-actions">
-                                        <a asp-controller="AirConUnit" asp-action="Edit" asp-route-id="@unit.AirConUnitIds.First()" asp-route-serviceId="@Model.ServiceId" class="btn btn-warning"><i class="fas fa-edit"></i></a>
-                                    </div>
+                                   @*  <div class="cs-unit-actions">
+                                        <a asp-controller="AirConUnit"
+                                           asp-action="Edit"
+                                           asp-route-id="@unit.AirConUnitIds.First()"
+                                           asp-route-serviceId="@Model.ServiceId"
+                                           class="btn btn-warning">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    </div> *@
                                 </div>
                                 <input type="hidden" name="Units[@i].BrandName" value="@unit.BrandName" />
                                 <input type="hidden" name="Units[@i].ModelName" value="@unit.ModelName" />
@@ -774,14 +868,14 @@
                                 {
                                     <input type="hidden" name="Units[@i].AirConUnitIds[@j]" value="@unit.AirConUnitIds[j]" />
                                 }
-                                <div class="cs-qty">
+                               @*  <div class="cs-qty">
                                     <span class="lbl">Total: <span class="num">@unit.TotalQuantity</span></span>
                                     <span class="lbl">Done: <span class="num" id="completed_@i" style="color:#27ae60;">@unit.CompletedQuantity</span></span>
                                     <span class="lbl">Left: <span class="num" id="remaining_@i" style="color:#dc3545;">@unit.RemainingQuantity</span></span>
                                     <span class="lbl">Today</span>
                                     <input type="number" class="service-qty-input" name="Units[@i].ServiceQuantity" value="0" min="0" max="@unit.RemainingQuantity" data-total="@unit.TotalQuantity" data-completed="@unit.CompletedQuantity" data-completed-id="completed_@i" data-remaining-id="remaining_@i" data-summary-completed-id="summary_completed_@i" data-summary-remaining-id="summary_remaining_@i" />
                                     <span class="total">max @unit.RemainingQuantity</span>
-                                </div>
+                                </div> *@
                             </div>
                         }
                     }
@@ -791,7 +885,7 @@
                     <div class="cs-empty">No existing units</div>
                 }
 
-                <div class="cs-sec"><i class="fas fa-plus-circle"></i> Installation Units</div>
+                @* <div class="cs-sec"><i class="fas fa-plus-circle"></i> Installation Units</div> *@
                 @if (Model.Units.Any(x => x.InstallationType == "New"))
                 {
                     for (int i = 0; i < Model.Units.Count; i++)
@@ -802,13 +896,19 @@
                             <div class="cs-unit">
                                 <div class="cs-unit-head">
                                     <div class="cs-unit-name">
-                                        <i class="fas fa-snowflake"></i>@unit.BrandName @unit.ModelName
-                                        <span class="badge" style="background:#27ae60;">New</span>
+                                        @* <i class="fas fa-snowflake"></i> *@ @unit.BrandName - @unit.ModelName
+                                        @* <span class="badge" style="background:#27ae60;">New</span> *@
+                                        <span class="lbl">(Total: <span class="num">@unit.TotalQuantity)</span></span>
                                     </div>
-                                    <div class="cs-unit-actions">
-                                        <a asp-controller="AirConUnit" asp-action="Edit" asp-route-id="@unit.AirConUnitIds.First()" asp-route-serviceId="@Model.ServiceId" class="btn btn-warning"><i class="fas fa-edit"></i></a>
-                                        <a asp-controller="AirConUnit" asp-action="Delete" asp-route-id="@unit.AirConUnitIds.First()" asp-route-serviceId="@Model.ServiceId" class="btn btn-danger"><i class="fas fa-trash"></i></a>
-                                    </div>
+                                   @*  <div class="cs-unit-actions">
+                                        <a asp-controller="AirConUnit"
+                                           asp-action="Edit"
+                                           asp-route-id="@unit.AirConUnitIds.First()"
+                                           asp-route-serviceId="@Model.ServiceId"
+                                           class="btn btn-warning">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    </div> *@
                                 </div>
                                 <input type="hidden" name="Units[@i].BrandName" value="@unit.BrandName" />
                                 <input type="hidden" name="Units[@i].ModelName" value="@unit.ModelName" />
@@ -822,14 +922,14 @@
                                 {
                                     <input type="hidden" name="Units[@i].AirConUnitIds[@j]" value="@unit.AirConUnitIds[j]" />
                                 }
-                                <div class="cs-qty">
+                              @*   <div class="cs-qty">
                                     <span class="lbl">Total: <span class="num">@unit.TotalQuantity</span></span>
                                     <span class="lbl">Done: <span class="num" id="completed_@i" style="color:#27ae60;">@unit.CompletedQuantity</span></span>
                                     <span class="lbl">Left: <span class="num" id="remaining_@i" style="color:#dc3545;">@unit.RemainingQuantity</span></span>
                                     <span class="lbl">Today</span>
                                     <input type="number" class="service-qty-input" name="Units[@i].ServiceQuantity" value="0" min="0" max="@unit.RemainingQuantity" data-total="@unit.TotalQuantity" data-completed="@unit.CompletedQuantity" data-completed-id="completed_@i" data-remaining-id="remaining_@i" data-summary-completed-id="summary_completed_@i" data-summary-remaining-id="summary_remaining_@i" />
                                     <span class="total">max @unit.RemainingQuantity</span>
-                                </div>
+                                </div> *@
                                 <div class="mt-1" style="font-size:.65rem; color:#6b7c85;">
                                     <i class="fas fa-file-contract me-1"></i>Contract @(unit.ContractMonths ?? 0)m ·
                                     <i class="fas fa-tools mx-1"></i>Maint every @(unit.MaintenanceMonths ?? 0)m ·
@@ -848,17 +948,19 @@
 
                     <label class="cs-lbl">Problem Found</label>
 
-                    <button type="button"
-                            class="problem-select-btn"
-                            onclick="openProblemModal()">
-                        <i class="bi bi-exclamation-circle"></i>
-                        Select Problems
-                    </button>
+                    <div class="problem-modal-header">
 
-                    <div id="selectedProblemText" class="selected-problems-text">
-                        No problems selected
+                        <button type="button"
+                                class="problem-select-btn"
+                                onclick="openProblemModal()">
+                            <i class="bi bi-exclamation-circle"></i>
+                            Select Problems
+                        </button>
+
+                        <div id="selectedProblemText" class="selected-problems-text">
+                            No problems selected
+                        </div>
                     </div>
-
                     <input type="hidden"
                            name="ProblemFound"
                            id="ProblemFound" />
@@ -872,6 +974,10 @@
                         <div class="problem-modal-header">
 
                             <h5>Select Problems</h5>
+@* 
+                            <div id="selectedProblemText" class="selected-problems-text">
+                                No problems selected
+                            </div> *@
 
                             <button type="button"
                                     class="problem-close-btn"
@@ -917,7 +1023,7 @@
 
                             <button type="button"
                                     class="btn-confirm-problems"
-                                    onclick="confirmProblems()">
+                                    id="btnConfirmProblems">
                                 Confirm
                             </button>
 
@@ -927,7 +1033,10 @@
 
                 </div>
 
-                <div class="cs-sec"><i class="fas fa-microchip"></i> Parts</div>
+                <div class="cs-sec d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-microchip"></i> Parts</span>
+                    <button type="button" class="cs-btn" onclick="addPart()">+ Add Part</button>
+                </div>   
                 <table class="cs-table" id="partsTable">
                     <thead><tr><th>Part</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead>
                     <tbody>
@@ -965,9 +1074,13 @@
                         </tr>
                     </tbody>
                 </table>
-                <button type="button" class="cs-btn" onclick="addPart()">+ Add Part</button>
+                @* <button type="button" class="cs-btn" onclick="addPart()">+ Add Part</button> *@
 
-                <div class="cs-sec"><i class="fas fa-receipt"></i> Charges</div>
+                <div class="cs-sec d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-receipt"></i> Charges</span>
+                    <button type="button" class="cs-btn" onclick="addCharge()">+ Add Charge</button>
+                </div>
+
                 <table class="cs-table" id="chargesTable">
                     <thead><tr><th>Description</th><th>Amount</th><th></th></tr></thead>
                     <tbody>
@@ -996,9 +1109,12 @@
                         </tr>
                     </tbody>
                 </table>
-                <button type="button" class="cs-btn" onclick="addCharge()">+ Add Charge</button>
+               @*  <button type="button" class="cs-btn" onclick="addCharge()">+ Add Charge</button> *@
 
-                <div class="cs-sec"><i class="fas fa-wallet"></i> Expenses</div>
+                <div class="cs-sec d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-wallet"></i> Expenses</span>
+                    <button type="button" class="cs-btn" onclick="addExpense()">+ Add Expense</button>
+                </div>
                 <table class="cs-table" id="expensesTable">
                     <thead><tr><th>Description</th><th>Amount</th><th></th></tr></thead>
                     <tbody>
@@ -1026,9 +1142,9 @@
                         </tr>
                     </tbody>
                 </table>
-                <button type="button" class="cs-btn" onclick="addExpense()">+ Add Expense</button>
+               @*  <button type="button" class="cs-btn" onclick="addExpense()">+ Add Expense</button> *@
 
-                <div class="cs-sec"><i class="fas fa-file-invoice-dollar"></i> Summary</div>
+                <div class="cs-th"><i class="fas fa-file-invoice-dollar"></i> Summary</div>
                 <div class="cs-summary">
                     <div class="row">
                         <div><div class="lbl">Parts</div><input id="partsTotal" class="cs-input" readonly /></div>
@@ -1038,7 +1154,7 @@
                     </div>
                 </div>
 
-                <div class="cs-sec"><i class="fas fa-camera"></i> Photos</div>
+                <div class="cs-th"><i class="fas fa-camera"></i> Photos</div>
                 <div class="cs-photo-row">
                     <div>
                         <label class="cs-lbl">Before</label>
@@ -1069,10 +1185,19 @@
                 </div>
 
                 <div class="cs-actions">
-                    <button type="submit" formaction="@Url.Action("PreviewInvoice", "TechnicianService")" formmethod="post" class="cs-save alt">
+                    @* <button type="button" id="btnPreview" class="cs-save alt">
                         <i class="fas fa-file-invoice"></i> Preview
-                    </button>
+                    </button> *@
                     <button type="submit" class="cs-save"><i class="fas fa-save"></i> Save</button>
+                </div>
+                <div class="modal fade" id="invoiceModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-body p-0" id="invoiceModalBody">
+                                <div class="text-center p-4"><i class="fas fa-spinner fa-spin"></i> Loading...</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </form>
         </div>
@@ -1175,7 +1300,7 @@
         calcInvoice();
     }
 
-        function openProblemModal() {
+       function openProblemModal() {
         document.getElementById("problemModal").classList.add("show");
     }
 
@@ -1183,56 +1308,139 @@
         document.getElementById("problemModal").classList.remove("show");
     }
 
+    const problemColors = [
+        { bg: '#eafaf1', color: '#1e8449', border: '#a9e5bd' },
+        { bg: '#fef5e7', color: '#b9770e', border: '#f8d7a3' },
+        { bg: '#e0f2f4', color: '#1a6b77', border: '#a3d4da' },
+        { bg: '#fde2e4', color: '#c0392b', border: '#f5b7b1' },
+        { bg: '#eaf2fa', color: '#2471a3', border: '#aed6f1' },
+        { bg: '#f4ecf7', color: '#7d3c98', border: '#d2b4de' },
+        { bg: '#fef9e7', color: '#b7950b', border: '#f7dc6f' },
+        { bg: '#ebf5fb', color: '#1f618d', border: '#85c1e9' }
+    ];
+
+
+        document.getElementById('btnPreview').addEventListener('click', function () {
+        const form = document.getElementById('completeForm');
+        const fd = new FormData(form);
+        const modalEl = document.getElementById('invoiceModal');
+        const body = document.getElementById('invoiceModalBody');
+
+        body.innerHTML = '<div class="text-center p-4"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+        fetch('@Url.Action("PreviewInvoiceAsync", "TechnicianService")', {
+            method: 'POST',
+            body: fd
+        })
+        .then(r => {
+            if (!r.ok) throw new Error('Preview failed');
+            return r.text();
+        })
+        .then(html => { body.innerHTML = html; })
+        .catch(() => {
+            body.innerHTML = '<div class="text-danger p-3">Failed to load preview.</div>';
+        });
+    });
+
+
+    function renderProblemChips(problems) {
+        const container = document.getElementById("selectedProblemText");
+        if (!container) return;
+
+        container.innerHTML = "";
+
+        if (!problems || problems.length === 0) {
+            container.textContent = "No problems selected";
+            return;
+        }
+
+        problems.forEach((p, i) => {
+            const c = problemColors[i % problemColors.length];
+            const chip = document.createElement("span");
+            chip.className = "problem-chip";
+            chip.style.background = c.bg;
+            chip.style.color = c.color;
+            chip.style.borderColor = c.border;
+            chip.innerHTML = `<i class="bi bi-exclamation-circle"></i>${p}<span class="chip-x" data-problem="${p}">&times;</span>`;
+            container.appendChild(chip);
+        });
+    }
+
     function confirmProblems() {
+        try {
+            const selected = Array.from(
+                document.querySelectorAll(".problem-checkbox:checked")
+            ).map(x => x.value);
 
-        const selected = Array.from(
-            document.querySelectorAll(".problem-checkbox:checked")
-        ).map(x => x.value);
+            const hidden = document.getElementById("ProblemFound");
+            if (hidden) hidden.value = selected.join(", ");
 
-        document.getElementById("ProblemFound").value =
-            selected.join(", ");
-
-        document.getElementById("selectedProblemText").textContent =
-            selected.length > 0
-                ? selected.join(", ")
-                : "No problems selected";
-
-        closeProblemModal();
+            renderProblemChips(selected);
+        } catch (err) {
+            console.error("confirmProblems error:", err);
+        } finally {
+            closeProblemModal();
+        }
     }
 
     function clearProblems() {
-
         document.querySelectorAll(".problem-checkbox")
             .forEach(x => x.checked = false);
 
-        document.getElementById("ProblemFound").value = "";
+        const hidden = document.getElementById("ProblemFound");
+        if (hidden) hidden.value = "";
 
-        document.getElementById("selectedProblemText").textContent =
-            "No problems selected";
+        renderProblemChips([]);
     }
 
-    document.getElementById("problemSearch")
-        .addEventListener("input", function () {
+    document.addEventListener("click", function (e) {
+        if (e.target.closest(".btn-confirm-problems")) {
+            e.preventDefault();
+            confirmProblems();
+        }
 
-            const keyword = this.value.toLowerCase();
+        if (e.target.closest(".btn-clear-problems")) {
+            e.preventDefault();
+            clearProblems();
+        }
 
-            document.querySelectorAll(".problem-option")
-                .forEach(option => {
+        if (e.target.classList.contains("chip-x")) {
+            const problem = e.target.getAttribute("data-problem");
 
-                    const text = option.innerText.toLowerCase();
-
-                    option.style.display =
-                        text.includes(keyword) ? "flex" : "none";
+            document.querySelectorAll(".problem-checkbox")
+                .forEach(x => {
+                    if (x.value === problem) x.checked = false;
                 });
-        });
 
-    document.getElementById("problemModal")
-        .addEventListener("click", function (e) {
+            const remaining = Array.from(
+                document.querySelectorAll(".problem-checkbox:checked")
+            ).map(x => x.value);
 
-            if (e.target === this) {
-                closeProblemModal();
-            }
+            const hidden = document.getElementById("ProblemFound");
+            if (hidden) hidden.value = remaining.join(", ");
+
+            renderProblemChips(remaining);
+        }
+    });
+
+    const search = document.getElementById("problemSearch");
+    if (search) {
+        search.addEventListener("input", function () {
+            const keyword = this.value.toLowerCase();
+            document.querySelectorAll(".problem-option").forEach(option => {
+                const text = option.innerText.toLowerCase();
+                option.style.display = text.includes(keyword) ? "flex" : "none";
+            });
         });
+    }
+
+    const modal = document.getElementById("problemModal");
+    if (modal) {
+        modal.addEventListener("click", function (e) {
+            if (e.target === this) closeProblemModal();
+        });
+    }
 
     function addExpense() {
         const t = document.querySelector('#expensesTable tbody');

@@ -373,12 +373,6 @@ namespace AirConServicingManagementSystem.Controllers
             record.ServiceType = model.ServiceType;
             record.UpdatedAt = DateTime.Now;
 
-            var completedAirConIds = await _context.ServiceRecordUnits
-                .Where(x => x.ServiceRecord.ServiceRequestId == service.ServiceId)
-                .Select(x => x.AirConUnitId)
-                .Distinct()
-                .ToListAsync();
-
             if (model.Parts != null)
             {
                 foreach (var part in model.Parts.Where(p => !string.IsNullOrWhiteSpace(p.PartName) && p.Quantity > 0 && p.UnitPrice >= 0))
@@ -425,12 +419,12 @@ namespace AirConServicingManagementSystem.Controllers
             {
                 foreach (var unit in model.Units.Where(u => u.ServiceQuantity > 0 && u.AirConUnitIds != null && u.AirConUnitIds.Any()))
                 {
-                    var remainingIds = unit.AirConUnitIds
-                        .Where(x => x > 0 && !completedAirConIds.Contains(x))
+                    var selectedIds = unit.AirConUnitIds
+                        .Where(x => x > 0)
                         .Take(unit.ServiceQuantity)
                         .ToList();
 
-                    foreach (var airconId in remainingIds)
+                    foreach (var airconId in selectedIds)
                     {
                         var nextDate = DateTime.Now.AddMonths(3);
 
@@ -465,26 +459,15 @@ namespace AirConServicingManagementSystem.Controllers
 
             await _context.SaveChangesAsync();
 
-            var totalAirConCount = await _context.AirConUnits
-                .CountAsync(x => x.CustomerId == service.CustomerId && x.ServiceId == service.ServiceId && x.IsDeleted == false);
-
-            var completedAirConCount = await _context.ServiceRecordUnits
-                .Where(x => x.ServiceRecord.ServiceRequestId == service.ServiceId)
-                .Select(x => x.AirConUnitId)
-                .Distinct()
-                .CountAsync();
-
-            bool hasRemaining = completedAirConCount < totalAirConCount;
-
-            service.Status = hasRemaining ? "Remaining" : "Completed";
-            service.CompletedAt = hasRemaining ? null : DateTime.Now;
-            record.Status = hasRemaining ? "Remaining" : "Completed";
+            service.Status = "Completed";
+            service.CompletedAt = DateTime.Now;
+            record.Status = "Completed";
 
             var technician = await _context.Technicians.FirstOrDefaultAsync(x => x.TechnicianId == techId);
             if (technician != null) technician.IsAvailable = true;
 
             var appointment = await _context.Appointments.FirstOrDefaultAsync(x => x.AppointmentId == service.AppointmentId);
-            if (appointment != null) appointment.Status = service.Status;
+            if (appointment != null) appointment.Status = "Completed";
 
             var plans = await _context.TechnicianSchedulePlans
                 .Where(x => x.ServiceRequestId == service.ServiceId)
@@ -496,13 +479,7 @@ namespace AirConServicingManagementSystem.Controllers
 
             TempData["Success"] = "Service Saved Successfully";
 
-            if (service.Status == "Completed")
-                return RedirectToAction("Create", "Payment", new { serviceId = service.ServiceId });
-
-            if (service.Status == "Remaining")
-                return RedirectToAction("RemainingOptions", "TechnicianService", new { serviceId = service.ServiceId });
-
-            return RedirectToAction("Details", "ServiceRequest", new { appointmentId = service.AppointmentId });
+            return RedirectToAction("Create", "Payment", new { serviceId = service.ServiceId });
         }
 
         private async Task SaveServicePhoto(IFormFile photo, int serviceRecordId, string photoType, string folder)
@@ -549,6 +526,7 @@ namespace AirConServicingManagementSystem.Controllers
                 .FirstOrDefaultAsync(x => x.ServiceId == model.ServiceId);
 
             if (service == null) return NotFound();
+
             var groupId = HttpContext.Session.GetInt32("TechnicianGroupId");
             var group = groupId != null
                 ? await _context.TechnicianGroups.FirstOrDefaultAsync(g => g.GroupId == groupId.Value)
@@ -579,7 +557,7 @@ namespace AirConServicingManagementSystem.Controllers
             model.AfterPhotoPreviews = await ToPreviewList(model.AfterPhotos);
             model.ProblemPhotoPreviews = await ToPreviewList(model.ProblemPhotos);
 
-            return View("InvoicePreview", model);
+            return PartialView("InvoicePreview", model);
         }
 
         private async Task<List<string>> ToPreviewList(List<IFormFile>? files)

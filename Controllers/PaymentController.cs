@@ -221,7 +221,7 @@ namespace AirConServicingManagementSystem.Controllers
             ViewBag.PartsAmount = totalPartsAmount;
             ViewBag.TotalServiceCost = totalServiceCost;
             ViewBag.PaidAmount = paidAmount;
-            ViewBag.RemainingAmount = remainingAmount;
+           // ViewBag.RemainingAmount = remainingAmount;
             ViewBag.ChangeAmount = changeAmount;
             ViewBag.AllServiceRecords = records;
 
@@ -250,7 +250,7 @@ namespace AirConServicingManagementSystem.Controllers
 
             decimal totalServiceCost = chargeAmount + expenseAmount + partsAmount;
             decimal paidAmount = payment.PaidAmount ?? 0m;
-            decimal remainingAmount = Math.Max(totalServiceCost - paidAmount, 0m);
+            //decimal remainingAmount = Math.Max(totalServiceCost - paidAmount, 0m);
             decimal changeAmount = payment.ChangeAmount ?? 0m;
 
             var document = Document.Create(container =>
@@ -478,13 +478,13 @@ namespace AirConServicingManagementSystem.Controllers
                                             row.ConstantItem(130).AlignRight().Text($"{paidAmount:N0} MMK").Bold();
                                         });
 
-                                    paymentColumn.Item()
-                                        .PaddingTop(6)
-                                        .Row(row =>
-                                        {
-                                            row.RelativeItem().Text("Remaining Amount");
-                                            row.ConstantItem(130).AlignRight().Text($"{remainingAmount:N0} MMK");
-                                        });
+                                    //paymentColumn.Item()
+                                    //    .PaddingTop(6)
+                                    //    .Row(row =>
+                                    //    {
+                                    //        row.RelativeItem().Text("Remaining Amount");
+                                    //        row.ConstantItem(130).AlignRight().Text($"{remainingAmount:N0} MMK");
+                                    //    });
 
                                     paymentColumn.Item()
                                         .PaddingTop(6)

@@ -4,7 +4,7 @@
     ViewData["Title"] = "Payment";
     Layout = "~/Views/Shared/_TechnicianLayout.cshtml";
     decimal currentServiceAmount = ViewBag.CurrentServiceAmount ?? 0m;
-    decimal previousRemainingAmount = ViewBag.PreviousRemainingAmount ?? 0m;
+    //decimal previousRemainingAmount = ViewBag.PreviousRemainingAmount ?? 0m;
     decimal totalPayable = ViewBag.TotalAmount ?? 0m;
     decimal currentChargeAmount = ViewBag.CurrentChargeAmount ?? 0m;
     decimal currentExpenseAmount = ViewBag.CurrentExpenseAmount ?? 0m;
@@ -110,7 +110,7 @@
         justify-content: space-between;
         align-items: center;
         padding: .55rem .7rem;
-        background: #e9f7f8;
+        background: antiquewhite;
         border-radius: 8px;
         font-size: .85rem;
         font-weight: 700;
@@ -252,7 +252,7 @@
 
 <div class="pay-wrap">
     <div class="pay-card">
-        <div class="pay-title"><i class="fas fa-money-bill-wave"></i> Payment</div>
+        @* <div class="pay-title"><i class="fas fa-money-bill-wave"></i> Payment</div> *@
 
         <div class="pay-summary">
             <div class="pay-sum-head">
@@ -268,13 +268,13 @@
                 <div class="pay-subrow"><span>Expenses</span><span>@currentExpenseAmount.ToString("N0") MMK</span></div>
                 <div class="pay-subrow"><span>Parts</span><span>@currentPartsAmount.ToString("N0") MMK</span></div>
 
-                @if (previousRemainingAmount > 0)
+               @*  @if (previousRemainingAmount > 0)
                 {
                     <div class="pay-row pay-prev">
                         <span><i class="fas fa-history me-1"></i>Previous Remaining</span>
                         <strong>@previousRemainingAmount.ToString("N0") MMK</strong>
                     </div>
-                }
+                } *@
 
                 <div class="pay-divider"></div>
                 <div class="pay-total">
