@@ -217,29 +217,19 @@ namespace AirConServicingManagementSystem.Controllers
         {
             var techId = HttpContext.Session.GetInt32("TechnicianId") ?? 0;
             var groupId = HttpContext.Session.GetInt32("TechnicianGroupId");
-
-            if (techId == 0 && groupId == null)
-                return RedirectToAction("Login", "Login");
+            if (techId == 0 && groupId == null) return RedirectToAction("Login", "Login");
 
             var service = await _context.ServiceRequests
-                .Include(x => x.Customer)
-                .Include(x => x.Technician)
-                .Include(x => x.Appointment)
+                .Include(x => x.Customer).Include(x => x.Technician).Include(x => x.Appointment)
                 .FirstOrDefaultAsync(x => x.ServiceId == id);
-
             if (service == null) return NotFound();
-            if (service.Status == "Completed") return Content("Already Completed");
 
             var group = groupId != null
-                ? await _context.TechnicianGroups.FirstOrDefaultAsync(g => g.GroupId == groupId.Value)
-                : null;
+                ? await _context.TechnicianGroups.FirstOrDefaultAsync(g => g.GroupId == groupId.Value) : null;
             ViewBag.GroupName = group?.GroupName ?? service.Technician?.Name ?? "—";
 
             var aircons = await _context.AirConUnits
-                .Include(x => x.Brand)
-                .Include(x => x.Model)
-                .Include(x => x.Warranty)
-                .Include(x => x.MaintenanceSchedules)
+                .Include(x => x.Brand).Include(x => x.Model).Include(x => x.Warranty)
                 .Where(x => x.CustomerId == service.CustomerId && x.IsDeleted != true && x.ServiceId == service.ServiceId)
                 .ToListAsync();
 
@@ -249,42 +239,37 @@ namespace AirConServicingManagementSystem.Controllers
                 return RedirectToAction("Create", "AirConUnit", new { serviceId = service.ServiceId });
             }
 
-            var completedAirConIds = await _context.ServiceRecordUnits
+            var completedIds = await _context.ServiceRecordUnits
                 .Where(x => x.ServiceRecord.ServiceRequestId == service.ServiceId)
-                .Select(x => x.AirConUnitId)
-                .Distinct()
-                .ToListAsync();
+                .Select(x => x.AirConUnitId).Distinct().ToListAsync();
 
-            var unitGroups = aircons
-                .GroupBy(x => new { x.BrandId, x.ModelId, x.InstallationType })
+            var units = aircons.GroupBy(x => new { x.BrandId, x.ModelId, x.InstallationType })
                 .Select(g =>
                 {
-                    var first = g.First();
-                    var groupAirConIds = g.Select(x => x.Id).ToList();
-                    int completedQuantity = groupAirConIds.Count(x => completedAirConIds.Contains(x));
-                    int remainingQuantity = groupAirConIds.Count - completedQuantity;
-
+                    var f = g.First(); var ids = g.Select(x => x.Id).ToList();
+                    int done = ids.Count(completedIds.Contains);
                     return new ServiceUnitVM
                     {
-                        AirConUnitIds = groupAirConIds,
-                        BrandName = first.Brand?.BrandName,
-                        ModelName = first.Model?.ModelName,
-                        TotalQuantity = groupAirConIds.Count,
-                        CompletedQuantity = completedQuantity,
-                        InstallationType = first.InstallationType,
-                        HasWarranty = first.Warranty != null,
-                        WarrantyStartDate = first.Warranty?.StartDate,
-                        WarrantyEndDate = first.Warranty?.EndDate,
-                        ContractMonths = first.Warranty != null
-                            ? (first.Warranty.EndDate - first.Warranty.StartDate).Days / 30
-                            : first.WarrantyPeriodMonths,
-                        IsFreeService = first.Warranty != null && first.Warranty.EndDate >= DateTime.Now,
-                        MaintenanceMonths = first.InstallationType == "New" ? first.NextServiceOption ?? 3 : null,
+                        AirConUnitIds = ids,
+                        BrandName = f.Brand?.BrandName,
+                        ModelName = f.Model?.ModelName,
+                        TotalQuantity = ids.Count,
+                        CompletedQuantity = done,
+                        InstallationType = f.InstallationType,
+                        HasWarranty = f.Warranty != null,
+                        WarrantyStartDate = f.Warranty?.StartDate,
+                        WarrantyEndDate = f.Warranty?.EndDate,
+                        ContractMonths = f.Warranty != null ? (f.Warranty.EndDate - f.Warranty.StartDate).Days / 30 : f.WarrantyPeriodMonths,
+                        IsFreeService = f.Warranty != null && f.Warranty.EndDate >= DateTime.Now,
+                        MaintenanceMonths = f.InstallationType == "New" ? f.NextServiceOption ?? 3 : null,
                         IsSelected = false
                     };
-                })
-                .Where(x => x.RemainingQuantity > 0)
-                .ToList();
+                }).Where(x => x.RemainingQuantity > 0).ToList();
+
+            var rec = await _context.ServiceRecords
+                .Include(x => x.ServiceParts).Include(x => x.ServiceCharges)
+                .Include(x => x.ServiceExpenses).Include(x => x.ServiceRecordUnits)
+                .FirstOrDefaultAsync(x => x.ServiceRequestId == service.ServiceId);
 
             var model = new CompleteServiceViewModel
             {
@@ -294,217 +279,201 @@ namespace AirConServicingManagementSystem.Controllers
                 Address = service.Customer?.Address,
                 TechnicianName = service.Technician?.Name,
                 JobNo = "JOB-" + service.ServiceId,
-                Units = unitGroups,
-                CompletedDate = DateTime.Now
+                Units = units,
+                CompletedDate = DateTime.Now,
+                IsEdit = rec != null,
+                ServiceRecordId = rec?.Id ?? 0,
+                TechnicianNote = rec?.TechnicianNote,
+                PartsReplaced = rec?.PartsReplaced,
+                ServiceType = rec?.ServiceType
             };
 
+            if (rec != null)
+            {
+                model.Parts = rec.ServiceParts?.Select(p => new ServicePartVM
+                { AirConUnitId = p.AirConUnitId ?? 0, PartName = p.PartName, Quantity = (int)p.Qty, UnitPrice = (decimal)p.UnitPrice }).ToList();
+
+                model.Charges = rec.ServiceCharges?.Select(c => new ServiceChargeVM
+                { Description = c.Description, Amount = (decimal)c.Amount }).ToList();
+
+                model.Expenses = rec.ServiceExpenses?.Select(e => new ServiceExpenseVM
+                { Description = e.Description, Amount = (decimal)e.Amount }).ToList();
+
+                var probs = rec.ServiceRecordUnits?
+                    .Where(x => !string.IsNullOrWhiteSpace(x.ProblemFound))
+                    .Select(x => x.ProblemFound!.Trim()).Distinct().ToList() ?? new List<string>();
+                model.ProblemFound = probs.Any() ? string.Join(", ", probs) : null;
+            }
+
+            ViewBag.ServiceId = service.ServiceId;
             return View(model);
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Complete(CompleteServiceViewModel model, string submitAction = "details")
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Complete(CompleteServiceViewModel model, List<IFormFile>? BeforePhotos, List<IFormFile>? AfterPhotos, List<IFormFile>? ProblemPhotos, string submitAction = "details")
         {
             var techId = HttpContext.Session.GetInt32("TechnicianId") ?? 0;
             var groupId = HttpContext.Session.GetInt32("TechnicianGroupId");
+            if (techId == 0 && groupId == null) return RedirectToAction("Login", "Login");
 
-            if (techId == 0 && groupId == null)
-                return RedirectToAction("Login", "Login");
-
-            var service = await _context.ServiceRequests
-                .Include(x => x.Customer)
+            var service = await _context.ServiceRequests.Include(x => x.Customer)
                 .FirstOrDefaultAsync(x => x.ServiceId == model.ServiceId);
-
             if (service == null) return NotFound();
-            if (service.Status == "Completed") return Content("Already Completed");
 
-            if (techId == 0)
-                techId = service.TechnicianId ?? 0;
-
+            if (techId == 0) techId = service.TechnicianId ?? 0;
             if (techId == 0 && groupId != null)
             {
-                var member = await _context.Technicians
-                    .Where(t => t.GroupId == groupId && !t.IsDeleted)
-                    .OrderBy(t => t.Name)
-                    .FirstOrDefaultAsync();
-                if (member != null) techId = member.TechnicianId;
+                var m = await _context.Technicians.Where(t => t.GroupId == groupId && !t.IsDeleted).OrderBy(t => t.Name).FirstOrDefaultAsync();
+                if (m != null) techId = m.TechnicianId;
             }
-
             if (techId == 0)
             {
                 TempData["Error"] = "No technician assigned to this group.";
                 return RedirectToAction("Complete", new { id = service.ServiceId });
             }
-
             if (model.Units == null || !model.Units.Any())
             {
                 TempData["Error"] = "No AC units found.";
                 return RedirectToAction("Complete", new { id = service.ServiceId });
             }
 
-            var record = new ServiceRecord
+            var record = await _context.ServiceRecords
+                .Include(x => x.ServiceParts).Include(x => x.ServiceCharges)
+                .Include(x => x.ServiceExpenses).Include(x => x.ServiceRecordUnits)
+                .FirstOrDefaultAsync(x => x.ServiceRequestId == service.ServiceId);
+
+            bool isNew = record == null;
+            if (isNew)
             {
-                ServiceRequestId = service.ServiceId,
-                CustomerId = service.CustomerId,
-                TechnicianId = techId,
-                CreatedAt = DateTime.Now,
-                IsDeleted = false,
-                Status = "Unpaid",
-                TechnicianNote = model.TechnicianNote,
-                PartsReplaced = model.PartsReplaced
-            };
+                record = new ServiceRecord
+                {
+                    ServiceRequestId = service.ServiceId,
+                    CustomerId = service.CustomerId,
+                    TechnicianId = techId,
+                    CreatedAt = DateTime.Now,
+                    IsDeleted = false,
+                    Status = "Unpaid"
+                };
+                _context.ServiceRecords.Add(record);
+                await _context.SaveChangesAsync();
+            }
+            else
+            {
+                if (record.ServiceParts?.Any() == true) _context.ServiceParts.RemoveRange(record.ServiceParts);
+                if (record.ServiceCharges?.Any() == true) _context.ServiceCharges.RemoveRange(record.ServiceCharges);
+                if (record.ServiceExpenses?.Any() == true) _context.ServiceExpenses.RemoveRange(record.ServiceExpenses);
+                record.UpdatedAt = DateTime.Now;
+            }
 
-            _context.ServiceRecords.Add(record);
-            await _context.SaveChangesAsync();
-
-            decimal partsTotal = model.Parts?
-                .Where(x => !string.IsNullOrWhiteSpace(x.PartName) && x.Quantity > 0 && x.UnitPrice >= 0)
-                .Sum(x => x.Quantity * x.UnitPrice) ?? 0m;
-
-            decimal chargesTotal = model.Charges?
-                .Where(x => !string.IsNullOrWhiteSpace(x.Description) && x.Amount > 0)
-                .Sum(x => x.Amount) ?? 0m;
-
-            decimal expensesTotal = model.Expenses?
-                .Where(x => !string.IsNullOrWhiteSpace(x.Description) && x.Amount > 0)
-                .Sum(x => x.Amount) ?? 0m;
-
-            record.ServiceCost = partsTotal + chargesTotal + expensesTotal;
+            record.TechnicianNote = model.TechnicianNote;
+            record.PartsReplaced = model.PartsReplaced;
             record.ServiceType = model.ServiceType;
-            record.UpdatedAt = DateTime.Now;
+
+            decimal parts = model.Parts?.Where(x => !string.IsNullOrWhiteSpace(x.PartName) && x.Quantity > 0 && x.UnitPrice >= 0).Sum(x => x.Quantity * x.UnitPrice) ?? 0m;
+            decimal charges = model.Charges?.Where(x => !string.IsNullOrWhiteSpace(x.Description) && x.Amount > 0).Sum(x => x.Amount) ?? 0m;
+            decimal expenses = model.Expenses?.Where(x => !string.IsNullOrWhiteSpace(x.Description) && x.Amount > 0).Sum(x => x.Amount) ?? 0m;
+            record.ServiceCost = parts + charges + expenses;
 
             if (model.Parts != null)
-            {
-                foreach (var part in model.Parts.Where(p => !string.IsNullOrWhiteSpace(p.PartName) && p.Quantity > 0 && p.UnitPrice >= 0))
-                {
+                foreach (var p in model.Parts.Where(x => !string.IsNullOrWhiteSpace(x.PartName) && x.Quantity > 0 && x.UnitPrice >= 0))
                     _context.ServiceParts.Add(new ServicePart
                     {
                         ServiceRecordId = record.Id,
-                        AirConUnitId = part.AirConUnitId > 0 ? part.AirConUnitId : null,
-                        PartName = part.PartName.Trim(),
-                        Qty = part.Quantity,
-                        UnitPrice = part.UnitPrice,
-                        Total = part.Total
+                        AirConUnitId = p.AirConUnitId > 0 ? p.AirConUnitId : null,
+                        PartName = p.PartName.Trim(),
+                        Qty = p.Quantity,
+                        UnitPrice = p.UnitPrice,
+                        Total = p.Total
                     });
-                }
-            }
 
             if (model.Charges != null)
-            {
-                foreach (var charge in model.Charges.Where(c => !string.IsNullOrWhiteSpace(c.Description) && c.Amount > 0))
-                {
-                    _context.ServiceCharges.Add(new ServiceCharge
-                    {
-                        ServiceRecordId = record.Id,
-                        Description = charge.Description.Trim(),
-                        Amount = charge.Amount
-                    });
-                }
-            }
+                foreach (var c in model.Charges.Where(x => !string.IsNullOrWhiteSpace(x.Description) && x.Amount > 0))
+                    _context.ServiceCharges.Add(new ServiceCharge { ServiceRecordId = record.Id, Description = c.Description.Trim(), Amount = c.Amount });
 
             if (model.Expenses != null)
-            {
-                foreach (var expense in model.Expenses.Where(e => !string.IsNullOrWhiteSpace(e.Description) && e.Amount > 0))
-                {
-                    _context.ServiceExpenses.Add(new ServiceExpense
-                    {
-                        ServiceRecordId = record.Id,
-                        Description = expense.Description.Trim(),
-                        Amount = expense.Amount
-                    });
-                }
-            }
+                foreach (var e in model.Expenses.Where(x => !string.IsNullOrWhiteSpace(x.Description) && x.Amount > 0))
+                    _context.ServiceExpenses.Add(new ServiceExpense { ServiceRecordId = record.Id, Description = e.Description.Trim(), Amount = e.Amount });
+
+            // ProblemFound — existing units update
+            if (!isNew && record.ServiceRecordUnits?.Any() == true)
+                foreach (var u in record.ServiceRecordUnits)
+                    u.ProblemFound = model.ProblemFound;
+
+            var alreadyDone = await _context.ServiceRecordUnits
+                .Where(x => x.ServiceRecordId == record.Id).Select(x => x.AirConUnitId).ToListAsync();
 
             if (model.Units != null)
-            {
-                foreach (var unit in model.Units.Where(u => u.ServiceQuantity > 0 && u.AirConUnitIds != null && u.AirConUnitIds.Any()))
+                foreach (var unit in model.Units.Where(u => u.ServiceQuantity > 0 && u.AirConUnitIds?.Any() == true))
                 {
-                    var selectedIds = unit.AirConUnitIds
-                        .Where(x => x > 0)
-                        .Take(unit.ServiceQuantity)
-                        .ToList();
-
-                    foreach (var airconId in selectedIds)
+                    var ids = unit.AirConUnitIds.Where(x => x > 0 && !alreadyDone.Contains(x)).Take(unit.ServiceQuantity).ToList();
+                    foreach (var acId in ids)
                     {
-                        var nextDate = DateTime.Now.AddMonths(3);
-
+                        var next = DateTime.Now.AddMonths(3);
                         _context.ServiceRecordUnits.Add(new ServiceRecordUnit
                         {
                             ServiceRecordId = record.Id,
-                            AirConUnitId = airconId,
-                            Accondition = null,
-                            ProblemFound = unit.ProblemFound,
-                            RepairAction = null,
-                            NextServiceDue = nextDate,
+                            AirConUnitId = acId,
+                            ProblemFound = model.ProblemFound,
+                            NextServiceDue = next,
                             CreatedAt = DateTime.Now
                         });
-
                         _context.ServiceReminders.Add(new ServiceReminder
                         {
                             CustomerId = service.CustomerId,
-                            AirConUnitId = airconId,
+                            AirConUnitId = acId,
                             ServiceRequestId = service.ServiceId,
-                            ReminderDate = nextDate,
+                            ReminderDate = next,
                             ReminderType = "Next",
                             SentStatus = false,
                             IsDeleted = false,
                             CreatedAt = DateTime.Now
                         });
-
-                        var aircon = await _context.AirConUnits.FirstOrDefaultAsync(x => x.Id == airconId && x.IsDeleted == false);
-                        if (aircon != null) aircon.UpdatedAt = DateTime.Now;
+                        var ac = await _context.AirConUnits.FirstOrDefaultAsync(x => x.Id == acId && x.IsDeleted==false);
+                        if (ac != null) ac.UpdatedAt = DateTime.Now;
                     }
                 }
+
+            // Photos
+            var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/service");
+            Directory.CreateDirectory(folder);
+            if (BeforePhotos?.Any() == true) foreach (var p in BeforePhotos) await SaveServicePhoto(p, record.Id, "Before", folder);
+            if (AfterPhotos?.Any() == true) foreach (var p in AfterPhotos) await SaveServicePhoto(p, record.Id, "After", folder);
+            if (ProblemPhotos?.Any() == true) foreach (var p in ProblemPhotos) await SaveServicePhoto(p, record.Id, "Problem", folder);
+
+            if (isNew)
+            {
+                service.Status = "Completed"; service.CompletedAt = DateTime.Now; record.Status = "Completed";
+                var tech = await _context.Technicians.FirstOrDefaultAsync(x => x.TechnicianId == techId);
+                if (tech != null) tech.IsAvailable = true;
+                var appt = await _context.Appointments.FirstOrDefaultAsync(x => x.AppointmentId == service.AppointmentId);
+                if (appt != null) appt.Status = "Completed";
+                var plans = await _context.TechnicianSchedulePlans.Where(x => x.ServiceRequestId == service.ServiceId).ToListAsync();
+                foreach (var p in plans) p.Status = "Completed";
             }
 
             await _context.SaveChangesAsync();
+            TempData["Success"] = isNew ? "Service Saved Successfully" : "Service Updated Successfully";
 
-            service.Status = "Completed";
-            service.CompletedAt = DateTime.Now;
-            record.Status = "Completed";
-
-            var technician = await _context.Technicians.FirstOrDefaultAsync(x => x.TechnicianId == techId);
-            if (technician != null) technician.IsAvailable = true;
-
-            var appointment = await _context.Appointments.FirstOrDefaultAsync(x => x.AppointmentId == service.AppointmentId);
-            if (appointment != null) appointment.Status = "Completed";
-
-            var plans = await _context.TechnicianSchedulePlans
-                .Where(x => x.ServiceRequestId == service.ServiceId)
-                .ToListAsync();
-
-            foreach (var plan in plans) plan.Status = "Completed";
-
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = "Service Saved Successfully";
-
-            return RedirectToAction("Create", "Payment", new { serviceId = service.ServiceId });
+            return isNew
+                ? RedirectToAction("Create", "Payment", new { serviceId = service.ServiceId })
+                : RedirectToAction("Complete", new { id = service.ServiceId });
         }
 
-        private async Task SaveServicePhoto(IFormFile photo, int serviceRecordId, string photoType, string folder)
+        public Task<IActionResult> Edit(int id) => Complete(id);
+
+        private async Task SaveServicePhoto(IFormFile photo, int recordId, string type, string folder)
         {
             if (photo == null || photo.Length == 0) return;
-
-            string extension = Path.GetExtension(photo.FileName);
-            string fileName = Guid.NewGuid().ToString() + extension;
-            string filePath = Path.Combine(folder, fileName);
-
-            using (var stream = new FileStream(filePath, FileMode.Create))
+            var name = Guid.NewGuid() + Path.GetExtension(photo.FileName);
+            using (var s = new FileStream(Path.Combine(folder, name), FileMode.Create)) await photo.CopyToAsync(s);
+            _context.ServicePhotos.Add(new ServicePhoto
             {
-                await photo.CopyToAsync(stream);
-            }
-
-            var servicePhoto = new ServicePhoto
-            {
-                ServiceRecordId = serviceRecordId,
-                PhotoPath = "/images/service/" + fileName,
-                PhotoType = photoType,
+                ServiceRecordId = recordId,
+                PhotoPath = "/images/service/" + name,
+                PhotoType = type,
                 CreatedAt = DateTime.Now,
                 IsDeleted = false
-            };
-
-            _context.ServicePhotos.Add(servicePhoto);
+            });
         }
 
         [HttpGet]

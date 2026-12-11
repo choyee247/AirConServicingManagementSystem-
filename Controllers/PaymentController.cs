@@ -64,6 +64,7 @@ namespace AirConServicingManagementSystem.Controllers
             ViewBag.CurrentChargeAmount = currentChargeAmount;
             ViewBag.CurrentExpenseAmount = currentExpenseAmount;
             ViewBag.CurrentPartsAmount = currentPartsAmount;
+            ViewBag.ServiceId = serviceId;
 
             return View(model);
         }

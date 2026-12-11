@@ -116,6 +116,9 @@ namespace AirConServicingManagementSystem.Controllers
                 model.AppointmentId = appointment.AppointmentId;
                 model.Status = "Assigned";
                 model.ServiceType = "Normal";
+
+                ViewBag.AppointmentId = appointmentId;
+                ViewBag.ServiceId = existing?.ServiceId;
             }
 
             return View(model);

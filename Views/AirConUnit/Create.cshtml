@@ -296,6 +296,8 @@
         <a asp-controller="Appointment" asp-action="Index" class="ac-back"><i class="fas fa-arrow-left"></i> Back</a>
     </div>
 
+    @await Html.PartialAsync("_ServiceProgress", 2)
+
     <div class="ac-card">
         <div class="ac-head">
             <i class="fas fa-snowflake"></i>

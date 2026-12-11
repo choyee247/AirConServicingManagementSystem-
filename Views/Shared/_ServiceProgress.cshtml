@@ -1,0 +1,113 @@
+﻿@model int
+@{
+    var steps = new[]
+    {
+        (Label: "Service စတင်မည်",       Ctrl: "ServiceRequest", Action: "Create",   RouteKey: "appointmentId"),
+        (Label: "AC အချက်အလက်ဖြည့်မည်", Ctrl: "AirConUnit",     Action: "Edit",   RouteKey: "serviceId"),
+        (Label: "ကုန်ကျစရိတ် တွက်မည်",   Ctrl: "TechnicianService", Action: "Complete", RouteKey: "id"),  
+        (Label: "Payment ပေးချေမှု",      Ctrl: "Payment",        Action: "Create",   RouteKey: "serviceId"),
+        (Label: "Invoice ထုတ်မည်",        Ctrl: "Payment",        Action: "Invoice", RouteKey: "serviceId")
+    };
+    var current = Math.Clamp(Model, 1, steps.Length);
+    var serviceId = ViewBag.ServiceId as int?;
+    var appointmentId = ViewBag.AppointmentId as int?;
+}
+
+<style>
+    .sp-wrap { display:flex; align-items:flex-start; margin:0 0 1rem; font-size:.62rem; }
+    .sp-step { flex:1; text-align:center; position:relative; }
+    .sp-step::before {
+        content:""; position:absolute; top:13px; left:-50%; width:100%;
+        height:2px; background:#d6e6e9; z-index:0;
+    }
+    .sp-step:first-child::before { display:none; }
+    .sp-step.done::before, .sp-step.active::before { background:#2c8c99; }
+
+    .sp-dot {
+        position:relative; z-index:1; width:26px; height:26px; margin:0 auto;
+        border-radius:50%; background:#e8f1f3; color:#7a9aa1;
+        display:flex; align-items:center; justify-content:center;
+        font-weight:700; font-size:.68rem; border:2px solid #d6e6e9;
+        text-decoration:none; transition:.2s;
+    }
+    .sp-step.done .sp-dot,
+    .sp-step.active .sp-dot { background:#2c8c99; color:#fff; border-color:#2c8c99; }
+    .sp-step.active .sp-dot {
+        box-shadow:0 0 0 4px rgba(44,140,153,.18);
+        animation:pulse 1.6s infinite;
+    }
+    .sp-step.clickable .sp-dot:hover {
+        transform:scale(1.12);
+        box-shadow:0 0 0 5px rgba(44,140,153,.25);
+    }
+    .sp-step.locked .sp-dot { cursor:not-allowed; opacity:.65; }
+
+    .sp-step .lbl {
+        margin-top:.25rem; color:#6b7c85; line-height:1.2;
+        font-size:.6rem; padding:0 2px;
+    }
+    .sp-step.active .lbl { color:#2c8c99; font-weight:700; }
+    .sp-step.done .lbl   { color:#1a6b77; }
+
+    @@keyframes pulse {
+        0%,100% { box-shadow:0 0 0 4px rgba(44,140,153,.18); }
+        50%     { box-shadow:0 0 0 7px rgba(44,140,153,.06); }
+    }
+    @@media (max-width:480px) {
+        .sp-wrap { font-size:.56rem; }
+        .sp-dot  { width:22px; height:22px; font-size:.6rem; }
+        .sp-step::before { top:11px; }
+    }
+</style>
+
+<div class="sp-wrap">
+    @for (int i = 0; i < steps.Length; i++)
+    {
+        var n = i + 1;
+        var s = steps[i];
+        var cls = n < current ? "done" : n == current ? "active" : "";
+
+        bool canClick = n <= current;
+        bool locked = n > current;
+
+        object? routeVal = s.RouteKey switch
+        {
+            "serviceId"     => serviceId,
+            "appointmentId" => appointmentId,
+            "id" => serviceId,
+            _ => null
+        };
+        bool hasRouteVal = routeVal != null;
+
+        <div class="sp-step @cls @(canClick && hasRouteVal ? "clickable" : "") @(locked ? "locked" : "")">
+            @if (canClick && hasRouteVal)
+            {
+                var routeData = new Dictionary<string, string>
+                {
+                    [s.RouteKey] = routeVal!.ToString()!
+                };
+
+                <a asp-controller="@s.Ctrl" asp-action="@s.Action"
+                   asp-all-route-data="routeData"
+                   class="sp-dot" title="ပြန်ကြည့်ရန်">
+                    <i class="fas fa-check"></i>
+                </a>
+            }
+            else
+            {
+                <div class="sp-dot">
+                    @if (n < current)
+                    {
+                        <i class="fas fa-check"></i>
+                    }
+                    else
+                    {
+
+                        @n
+                    }
+                </div>
+            }
+            <div class="lbl">@s.Label</div>
+        </div>
+    }
+</div>

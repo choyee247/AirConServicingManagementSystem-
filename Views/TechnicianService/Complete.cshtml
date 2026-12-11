@@ -1,21 +1,30 @@
-﻿@model AirConServicingManagementSystem.ViewModels.CompleteServiceViewModel
+﻿@using AirConServicingManagementSystem.ViewsModels
+@model AirConServicingManagementSystem.ViewModels.CompleteServiceViewModel
 @{
-    ViewData["Title"] = "Complete Service";
+    ViewData["Title"] = Model.IsEdit ? "Edit Service" : "Complete Service";
     Layout = "~/Views/Shared/_TechnicianLayout.cshtml";
+    var partOpts = new[] { "Compressor", "Fan Motor", "PCB Board", "Capacitor", "Thermostat", "Remote Control", "Air Filter", "Copper Pipe", "Drain Pipe", "Refrigerant Gas", "Electrical Wire", "Blower Wheel", "Bearing", "Valve", "Sensor" };
+    var chargeOpts = new[] { "Cleaning Service", "Gas Refill", "Installation Fee", "Dismantle Fee", "Relocation Fee", "Inspection Fee", "Repair Labor", "Maintenance Fee" };
+    var expOpts = new[] { "Transportation", "Fuel", "Parking Fee", "Toll Fee", "Equipment Rental", "Tool Purchase", "Meals" };
+    var problemOptions = new[] { "Gas Leak", "Water Leak", "No Cooling", "Weak Cooling", "Noisy", "Bad Smell", "Remote Issue", "Compressor Issue", "Fan Motor Issue", "PCB Problem", "Drainage Blocked", "Dirty Filter", "Electrical Fault", "Other" };
+    var parts = (Model.Parts != null && Model.Parts.Any()) ? Model.Parts : new List<AirConServicingManagementSystem.ViewModels.ServicePartVM> { new() };
+    var charges = (Model.Charges != null && Model.Charges.Any()) ? Model.Charges : new List<ServiceChargeVM> { new() };
+    var expenses = (Model.Expenses != null && Model.Expenses.Any()) ? Model.Expenses : new List<ServiceExpenseVM> { new() };
+    var selectedProblems = string.IsNullOrWhiteSpace(Model.ProblemFound) ? new List<string>() : Model.ProblemFound.Split(',').Select(x => x.Trim()).Where(x => x != "").ToList();
 }
 
 <style>
     .cs-wrap {
         max-width: 860px;
         margin: 0 auto;
-        font-size: .8rem;
+        font-size: .8rem
     }
 
     .cs-top {
         display: flex;
         align-items: center;
         gap: .4rem;
-        margin-bottom: .6rem;
+        margin-bottom: .6rem
     }
 
     .cs-back {
@@ -29,19 +38,19 @@
         padding: .3rem .6rem;
         font-size: .72rem;
         font-weight: 600;
-        text-decoration: none;
+        text-decoration: none
     }
 
         .cs-back:hover {
             background: #2c8c99;
-            color: #fff;
+            color: #fff
         }
 
     .cs-card {
         background: #fff;
         border-radius: 14px;
         overflow: hidden;
-        box-shadow: 0 2px 8px rgba(0,0,0,.06);
+        box-shadow: 0 2px 8px rgba(0,0,0,.06)
     }
 
     .cs-head {
@@ -52,23 +61,23 @@
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: .3rem;
+        gap: .3rem
     }
 
         .cs-head .t {
             font-size: .85rem;
-            font-weight: 700;
+            font-weight: 700
         }
 
         .cs-head .badge {
             background: rgba(255,255,255,.18);
             font-size: .65rem;
             padding: .2rem .6rem;
-            border-radius: 40px;
+            border-radius: 40px
         }
 
     .cs-body {
-        padding: .9rem 1rem;
+        padding: .9rem 1rem
     }
 
     .cs-sec {
@@ -81,35 +90,32 @@
         border-bottom: 2px solid #e0f2f4;
         display: flex;
         align-items: center;
-        gap: .35rem;
+        gap: .35rem
     }
 
         .cs-sec:first-child {
-            margin-top: 0;
+            margin-top: 0
         }
 
     .cs-th {
-        justify-content: space-between;
         font-size: .78rem;
         font-weight: 700;
         color: #1a6b77;
         margin: .8rem 0 .5rem;
         padding-bottom: .3rem;
-        border-bottom: 2px solid #e0f2f4;
-        /* display: flex; */
-        align-items: center;
-        gap: .35rem;
+        border-bottom: 2px solid #e0f2f4
     }
 
         .cs-th:first-child {
-            margin-top: 0;
+            margin-top: 0
         }
+
     .cs-unit {
         background: #f8fafa;
         border: 1px solid #eef2f4;
         border-radius: 10px;
         padding: .55rem .65rem;
-        margin-bottom: .5rem;
+        margin-bottom: .5rem
     }
 
     .cs-unit-head {
@@ -118,7 +124,7 @@
         align-items: center;
         gap: .4rem;
         flex-wrap: wrap;
-        margin-bottom: .4rem;
+        margin-bottom: .4rem
     }
 
     .cs-unit-name {
@@ -127,95 +133,20 @@
         color: #1a6b77;
         display: flex;
         align-items: center;
-        gap: .35rem;
+        gap: .35rem
     }
 
         .cs-unit-name .badge {
             font-size: .6rem;
-            padding: .1rem .4rem;
+            padding: .1rem .4rem
         }
-
-    .cs-unit-actions {
-        display: flex;
-        gap: .25rem;
-    }
-
-        .cs-unit-actions .btn {
-            font-size: .62rem;
-            padding: .18rem .4rem;
-            border-radius: 6px;
-        }
-
-    .cs-qty {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: .4rem .8rem;
-        background: #eaf6f8;
-        padding: .4rem .55rem;
-        border-radius: 8px;
-        margin-top: .3rem;
-    }
-
-        .cs-qty .lbl {
-            font-size: .65rem;
-            font-weight: 600;
-            color: #1a6b77;
-        }
-
-        .cs-qty .num {
-            font-size: .72rem;
-            font-weight: 700;
-        }
-
-        .cs-qty input {
-            width: 60px;
-            text-align: center;
-            font-size: .72rem;
-            padding: .15rem .3rem;
-            border: 1px solid #d6e6e9;
-            border-radius: 6px;
-        }
-
-        .cs-qty .total {
-            font-size: .65rem;
-            color: #6b7c85;
-        }
-
-    .cs-detail {
-        border: 1px solid #eef2f4;
-        border-radius: 10px;
-        overflow: hidden;
-        margin-bottom: .5rem;
-    }
-
-    .cs-detail-head {
-        background: #2c8c99;
-        color: #fff;
-        padding: .4rem .6rem;
-        font-size: .72rem;
-        font-weight: 700;
-        display: flex;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: .3rem;
-    }
-
-        .cs-detail-head .summ {
-            font-size: .62rem;
-            opacity: .9;
-        }
-
-    .cs-detail-body {
-        padding: .55rem .65rem;
-    }
 
     .cs-lbl {
         font-size: .65rem;
         font-weight: 600;
         color: #6b7c85;
         margin-bottom: .1rem;
-        display: block;
+        display: block
     }
 
     .cs-input, .cs-select {
@@ -224,17 +155,16 @@
         padding: .3rem .5rem;
         border: 1px solid #e2e8f0;
         border-radius: 8px;
-        background: #fff;
+        background: #fff
     }
 
         .cs-input:focus, .cs-select:focus {
             border-color: #2c8c99;
             outline: none;
-            box-shadow: 0 0 0 2px rgba(44,140,153,.12);
+            box-shadow: 0 0 0 2px rgba(44,140,153,.12)
         }
 
     .problem-select-btn {
-       /*  width: 100%; */
         padding: 12px 15px;
         border: 1px solid #d1d5db;
         border-radius: 10px;
@@ -243,77 +173,44 @@
         font-weight: 600;
         text-align: left;
         cursor: pointer;
-        transition: 0.2s;
+        transition: .2s
     }
 
         .problem-select-btn:hover {
             background: #f5f7ff;
-            border-color: #2c8c99;
+            border-color: #2c8c99
         }
-
-/*     .selected-problems-text {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .35rem;
-        margin-top: .4rem;
-        font-size: .68rem;
-        color: #6b7c85;
-    } */
 
     .problem-modal {
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.55);
+        background: rgba(0,0,0,.55);
         z-index: 9999;
         justify-content: center;
         align-items: center;
-        padding: 15px;
+        padding: 15px
     }
 
         .problem-modal.show {
-            display: flex;
+            display: flex
         }
 
     .problem-modal-content {
-        background: white;
+        background: #fff;
         width: 100%;
         max-width: 450px;
         max-height: 85vh;
         border-radius: 16px;
         overflow: hidden;
-        box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
+        box-shadow: 0 10px 35px rgba(0,0,0,.25);
         display: flex;
-        flex-direction: column;
+        flex-direction: column
     }
-
-   /*  .problem-modal-header {
-        display: flex;
-        align-items: center;
-        gap: .6rem;
-        padding: .7rem 1rem;
-        border-bottom: 1px solid #eef2f4;
-    }
-
-        .problem-modal-header h5 {
-            margin: 0;
-            font-size: .85rem;
-            font-weight: 700;
-            color: #1a6b77;
-            white-space: nowrap;
-        } */
-
-/*     .problem-close-btn {
-        border: none;
-        background: none;
-        font-size: 28px;
-        color: #777;
-        cursor: pointer;
-    } */
 
     .problem-modal-body {
         padding: 15px 20px;
-        overflow-y: auto;
+        overflow-y: auto
     }
 
     .problem-search {
@@ -322,17 +219,17 @@
         border: 1px solid #ddd;
         border-radius: 8px;
         margin-bottom: 12px;
-        outline: none;
+        outline: none
     }
 
         .problem-search:focus {
-            border-color: #2c8c99;
+            border-color: #2c8c99
         }
 
     .problem-options {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 8px
     }
 
     .problem-option {
@@ -343,36 +240,34 @@
         border: 1px solid #e5e7eb;
         border-radius: 8px;
         cursor: pointer;
-        transition: 0.2s;
+        transition: .2s
     }
 
         .problem-option:hover {
             background: #f5f7ff;
-            border-color: #c7d2fe;
+            border-color: #c7d2fe
         }
 
         .problem-option:has(input:checked) {
             background: #eef2ff;
-            border-color: #2c8c99;
+            border-color: #2c8c99
         }
 
         .problem-option input {
             width: 18px;
             height: 18px;
-            accent-color: #2c8c99;
+            accent-color: #2c8c99
         }
 
         .problem-option span {
-            font-size: 14px;
+            font-size: 14px
         }
 
     .problem-modal-header {
         display: flex;
         align-items: center;
         gap: .6rem;
-        /* padding: .7rem 1rem; */
-       /*  border-bottom: 1px solid #eef2f4; */
-        flex-wrap: wrap;
+        flex-wrap: wrap
     }
 
         .problem-modal-header h5 {
@@ -380,7 +275,7 @@
             font-size: .85rem;
             font-weight: 700;
             color: #1a6b77;
-            white-space: nowrap;
+            white-space: nowrap
         }
 
     .selected-problems-text {
@@ -390,7 +285,7 @@
         flex: 1;
         min-width: 0;
         font-size: .65rem;
-        color: #6b7c85;
+        color: #6b7c85
     }
 
     .problem-chip {
@@ -402,23 +297,28 @@
         font-size: .62rem;
         font-weight: 600;
         border: 1px solid;
-        line-height: 1.2;
+        line-height: 1.2
     }
 
         .problem-chip .chip-x {
             cursor: pointer;
             font-size: .72rem;
             opacity: .7;
-            line-height: 1;
+            line-height: 1
         }
 
             .problem-chip .chip-x:hover {
-                opacity: 1;
+                opacity: 1
             }
 
     .problem-close-btn {
         margin-left: auto;
         flex-shrink: 0;
+        border: none;
+        background: none;
+        font-size: 28px;
+        color: #777;
+        cursor: pointer
     }
 
     .problem-modal-footer {
@@ -426,41 +326,37 @@
         justify-content: space-between;
         gap: 10px;
         padding: 15px 20px;
-        border-top: 1px solid #eee;
+        border-top: 1px solid #eee
     }
 
-    .btn-clear-problems,
-    .btn-confirm-problems {
+    .btn-clear-problems, .btn-confirm-problems {
         padding: 10px 18px;
         border-radius: 8px;
         cursor: pointer;
-        font-weight: 600;
+        font-weight: 600
     }
 
     .btn-clear-problems {
-        background: white;
+        background: #fff;
         border: 1px solid #ddd;
-        color: #555;
+        color: #555
     }
 
     .btn-confirm-problems {
         background: #2c8c99;
         border: 1px solid #2c8c99;
-        color: white;
+        color: #fff
     }
 
-        .btn-confirm-problems:hover {
-            background: #2c8c99;
-        }
     .cs-drop {
         display: flex;
         gap: .25rem;
-        align-items: flex-start;
+        align-items: flex-start
     }
 
         .cs-drop > *:first-child {
             flex: 1;
-            min-width: 0;
+            min-width: 0
         }
 
     .cs-pen {
@@ -475,26 +371,26 @@
         justify-content: center;
         font-size: .62rem;
         flex-shrink: 0;
-        cursor: pointer;
+        cursor: pointer
     }
 
         .cs-pen:hover {
-            background: #1a6b77;
+            background: #1a6b77
         }
 
     .cs-custom {
         display: none;
-        margin-top: .3rem;
+        margin-top: .3rem
     }
 
         .cs-custom.active {
-            display: block;
+            display: block
         }
 
     .cs-table {
         width: 100%;
         border-collapse: collapse;
-        font-size: .7rem;
+        font-size: .7rem
     }
 
         .cs-table th {
@@ -503,18 +399,18 @@
             font-weight: 600;
             color: #1a6b77;
             padding: .3rem .2rem;
-            border-bottom: 1px solid #dce5ec;
+            border-bottom: 1px solid #dce5ec
         }
 
         .cs-table td {
             padding: .25rem .2rem;
             border-bottom: 1px solid #eef2f4;
-            vertical-align: middle;
+            vertical-align: middle
         }
 
         .cs-table .cs-input, .cs-table .cs-select {
             font-size: .68rem;
-            padding: .22rem .4rem;
+            padding: .22rem .4rem
         }
 
         .cs-table .del {
@@ -525,7 +421,7 @@
             height: 24px;
             border-radius: 6px;
             font-size: .7rem;
-            cursor: pointer;
+            cursor: pointer
         }
 
     .cs-btn {
@@ -536,70 +432,64 @@
         padding: .35rem;
         font-size: .72rem;
         font-weight: 600;
-       /*  width: 100%; */
-        /* margin-bottom: .5rem; */
-        cursor: pointer;
+        cursor: pointer
     }
 
         .cs-btn:hover {
-            background: #d6eef2;
+            background: #d6eef2
         }
 
     .cs-summary {
         background: #f0f7fa;
         border-radius: 10px;
-        padding: .55rem .65rem;
+        padding: .55rem .65rem
     }
 
         .cs-summary .row {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: .4rem;
+            gap: .4rem
         }
 
         .cs-summary .lbl {
             font-size: .65rem;
             color: #6b7c85;
-            margin-bottom: .1rem;
+            margin-bottom: .1rem
         }
 
         .cs-summary .cs-input {
             background: #fff;
-            font-weight: 600;
+            font-weight: 600
         }
 
         .cs-summary .grand {
             font-size: .82rem;
             color: #1a6b77;
-            font-weight: 700;
+            font-weight: 700
         }
 
     .cs-photo-row {
         display: grid;
         grid-template-columns: 1fr 1fr 1fr;
-        gap: .5rem;
+        gap: .5rem
     }
-
-        .cs-photo-row .cs-lbl {
-            margin-bottom: .2rem;
-        }
 
         .cs-photo-row .cs-input {
             padding: .3rem;
-            font-size: .68rem;
+            font-size: .68rem
         }
 
     .cs-preview {
         display: flex;
         flex-wrap: wrap;
         gap: .35rem;
-        margin-top: .35rem;
+        margin-top: .35rem
     }
 
     .cs-photo-item {
         position: relative;
         width: 60px;
-        height: 60px;
+        height: 60px
     }
 
         .cs-photo-item img {
@@ -607,7 +497,7 @@
             height: 100%;
             object-fit: cover;
             border-radius: 8px;
-            cursor: pointer;
+            cursor: pointer
         }
 
         .cs-photo-item .x {
@@ -622,7 +512,7 @@
             border: none;
             font-size: .6rem;
             cursor: pointer;
-            line-height: 1;
+            line-height: 1
         }
 
     .cs-actions {
@@ -631,7 +521,7 @@
         gap: .4rem;
         margin-top: .8rem;
         padding-top: .6rem;
-        border-top: 1px solid #eef2f4;
+        border-top: 1px solid #eef2f4
     }
 
     .cs-save {
@@ -645,197 +535,77 @@
         display: inline-flex;
         align-items: center;
         gap: .3rem;
-        cursor: pointer;
+        cursor: pointer
     }
 
         .cs-save:hover {
-            background: #1a6b77;
-            color: #fff;
+            background: #1a6b77
         }
-
-        .cs-save.alt {
-            background: #fff;
-            color: #2c8c99;
-            border: 1px solid #2c8c99;
-        }
-
-            .cs-save.alt:hover {
-                background: #eaf6f8;
-                color: #1a6b77;
-            }
 
     .cs-empty {
         text-align: center;
         padding: .8rem;
         color: #95a5a6;
-        font-size: .72rem;
+        font-size: .72rem
     }
 
-    .mp-wrap {
-        position: relative;
-    }
-
-    .mp-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .25rem;
-        min-height: 32px;
-        padding: .3rem .4rem;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        background: #fff;
-        cursor: pointer;
-    }
-
-        .mp-tags:hover {
-            border-color: #2c8c99;
-        }
-
-    .mp-tag {
-        background: #eaf6f8;
-        color: #1a6b77;
-        border-radius: 6px;
-        padding: .1rem .4rem;
-        font-size: .65rem;
-        display: inline-flex;
-        align-items: center;
-        gap: .25rem;
-    }
-
-        .mp-tag button {
-            background: none;
-            border: none;
-            color: #dc3545;
-            font-size: .7rem;
-            line-height: 1;
-            padding: 0;
-            cursor: pointer;
-        }
-
-    .mp-placeholder {
-        color: #95a5a6;
-        font-size: .68rem;
-        padding: .1rem 0;
-    }
-
-    .mp-panel {
-        display: none;
-        position: absolute;
-        z-index: 20;
-        top: calc(100% + 4px);
-        left: 0;
-        right: 0;
-        background: #fff;
-        border: 1px solid #d6e6e9;
-        border-radius: 8px;
-        box-shadow: 0 6px 20px rgba(0,0,0,.12);
-        padding: .35rem;
-    }
-
-        .mp-panel.open {
-            display: block;
-        }
-
-    .mp-search {
-        width: 100%;
-        font-size: .68rem;
-        padding: .25rem .4rem;
-        border: 1px solid #e2e8f0;
-        border-radius: 6px;
-        margin-bottom: .3rem;
-    }
-
-    .mp-options {
-        max-height: 180px;
-        overflow-y: auto;
-    }
-
-    .mp-option {
-        display: flex;
-        align-items: center;
-        gap: .35rem;
-        font-size: .68rem;
-        padding: .25rem .3rem;
-        border-radius: 6px;
-        cursor: pointer;
-    }
-
-        .mp-option:hover {
-            background: #eaf6f8;
-        }
-
-        .mp-option.checked {
-            background: #eafaf1;
-            color: #1e8449;
-            font-weight: 600;
-        }
-
-    @@media (max-width: 576px) {
+    @@media (max-width:576px) {
         .cs-body {
-            padding: .75rem;
+            padding: .75rem
         }
 
         .cs-summary .row {
-            grid-template-columns: 1fr;
+            grid-template-columns: 1fr
         }
 
         .cs-photo-row {
-            grid-template-columns: 1fr;
+            grid-template-columns: 1fr
         }
 
         .cs-table th, .cs-table td {
             font-size: .65rem;
-            padding: .2rem .15rem;
+            padding: .2rem .15rem
         }
 
         .cs-table .cs-input, .cs-table .cs-select {
-            font-size: .62rem;
+            font-size: .62rem
         }
 
         .cs-save {
             flex: 1;
             justify-content: center;
             padding: .4rem .6rem;
-            font-size: .72rem;
+            font-size: .72rem
         }
     }
 </style>
-
-@{
-    var problemOptions = new[] {
-        "Gas Leak","Water Leak","No Cooling","Weak Cooling","Noisy","Bad Smell",
-        "Remote Issue","Compressor Issue","Fan Motor Issue","PCB Problem",
-        "Drainage Blocked","Dirty Filter","Electrical Fault","Other"
-    };
-}
 
 <div class="cs-wrap">
     <div class="cs-top">
         <a asp-controller="Appointment" asp-action="Index" class="cs-back"><i class="fas fa-arrow-left"></i> Back</a>
     </div>
+    @await Html.PartialAsync("_ServiceProgress", 3)
 
     <div class="cs-card">
         <div class="cs-head">
-            <div class="t"><i class="fas fa-clipboard-check me-1"></i>Complete Service</div>
+            <div class="t"><i class="fas fa-clipboard-check me-1"></i>@(Model.IsEdit ? "Edit Service" : "Complete Service")</div>
+            @if (Model.IsEdit)
+            {
+                <span class="badge">Editing #@Model.ServiceRecordId</span>
+            }
         </div>
 
         <div class="cs-body">
             <form asp-action="Complete" method="post" enctype="multipart/form-data" id="completeServiceForm">
                 @Html.AntiForgeryToken()
                 <input type="hidden" asp-for="ServiceId" />
+                <input type="hidden" asp-for="ProblemFound" id="ProblemFound" />
 
-                @* <div class="cs-sec"><i class="fas fa-snowflake"></i> Service Units</div> *@
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-bold" style="color:#1a6b77; font-size:.8rem;">
-                        <i class="fas fa-snowflake"></i> A/C Unit
-                    </span>
-                    <a asp-controller="AirConUnit"
-                       asp-action="Edit"
-                       asp-route-serviceId="@Model.ServiceId"
-                       class="btn btn-warning btn-sm">
-                        <i class="fas fa-edit"></i>
-                    </a>
+                    <span class="fw-bold" style="color:#1a6b77;font-size:.8rem;"><i class="fas fa-snowflake"></i> A/C Unit</span>
+                    <a asp-controller="AirConUnit" asp-action="Edit" asp-route-serviceId="@Model.ServiceId" class="btn btn-warning btn-sm"><i class="fas fa-edit"></i></a>
                 </div>
+
                 @if (Model.Units.Any(x => x.InstallationType == "Existing"))
                 {
                     for (int i = 0; i < Model.Units.Count; i++)
@@ -845,19 +615,7 @@
                         {
                             <div class="cs-unit">
                                 <div class="cs-unit-head">
-                                    <div class="cs-unit-name">
-                                        @* <i class="fas fa-snowflake"></i> *@ @unit.BrandName - @unit.ModelName
-                                        <span class="lbl">(Total: <span class="num">@unit.TotalQuantity)</span></span>
-                                    </div>
-                                   @*  <div class="cs-unit-actions">
-                                        <a asp-controller="AirConUnit"
-                                           asp-action="Edit"
-                                           asp-route-id="@unit.AirConUnitIds.First()"
-                                           asp-route-serviceId="@Model.ServiceId"
-                                           class="btn btn-warning">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                    </div> *@
+                                    <div class="cs-unit-name">@unit.BrandName - @unit.ModelName <span class="lbl">(Total: <span class="num">@unit.TotalQuantity</span>)</span></div>
                                 </div>
                                 <input type="hidden" name="Units[@i].BrandName" value="@unit.BrandName" />
                                 <input type="hidden" name="Units[@i].ModelName" value="@unit.ModelName" />
@@ -868,24 +626,16 @@
                                 {
                                     <input type="hidden" name="Units[@i].AirConUnitIds[@j]" value="@unit.AirConUnitIds[j]" />
                                 }
-                               @*  <div class="cs-qty">
-                                    <span class="lbl">Total: <span class="num">@unit.TotalQuantity</span></span>
-                                    <span class="lbl">Done: <span class="num" id="completed_@i" style="color:#27ae60;">@unit.CompletedQuantity</span></span>
-                                    <span class="lbl">Left: <span class="num" id="remaining_@i" style="color:#dc3545;">@unit.RemainingQuantity</span></span>
-                                    <span class="lbl">Today</span>
-                                    <input type="number" class="service-qty-input" name="Units[@i].ServiceQuantity" value="0" min="0" max="@unit.RemainingQuantity" data-total="@unit.TotalQuantity" data-completed="@unit.CompletedQuantity" data-completed-id="completed_@i" data-remaining-id="remaining_@i" data-summary-completed-id="summary_completed_@i" data-summary-remaining-id="summary_remaining_@i" />
-                                    <span class="total">max @unit.RemainingQuantity</span>
-                                </div> *@
                             </div>
                         }
                     }
                 }
                 else
                 {
+
                     <div class="cs-empty">No existing units</div>
                 }
 
-                @* <div class="cs-sec"><i class="fas fa-plus-circle"></i> Installation Units</div> *@
                 @if (Model.Units.Any(x => x.InstallationType == "New"))
                 {
                     for (int i = 0; i < Model.Units.Count; i++)
@@ -895,20 +645,7 @@
                         {
                             <div class="cs-unit">
                                 <div class="cs-unit-head">
-                                    <div class="cs-unit-name">
-                                        @* <i class="fas fa-snowflake"></i> *@ @unit.BrandName - @unit.ModelName
-                                        @* <span class="badge" style="background:#27ae60;">New</span> *@
-                                        <span class="lbl">(Total: <span class="num">@unit.TotalQuantity)</span></span>
-                                    </div>
-                                   @*  <div class="cs-unit-actions">
-                                        <a asp-controller="AirConUnit"
-                                           asp-action="Edit"
-                                           asp-route-id="@unit.AirConUnitIds.First()"
-                                           asp-route-serviceId="@Model.ServiceId"
-                                           class="btn btn-warning">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                    </div> *@
+                                    <div class="cs-unit-name">@unit.BrandName - @unit.ModelName <span class="lbl">(Total: <span class="num">@unit.TotalQuantity</span>)</span></div>
                                 </div>
                                 <input type="hidden" name="Units[@i].BrandName" value="@unit.BrandName" />
                                 <input type="hidden" name="Units[@i].ModelName" value="@unit.ModelName" />
@@ -922,15 +659,7 @@
                                 {
                                     <input type="hidden" name="Units[@i].AirConUnitIds[@j]" value="@unit.AirConUnitIds[j]" />
                                 }
-                              @*   <div class="cs-qty">
-                                    <span class="lbl">Total: <span class="num">@unit.TotalQuantity</span></span>
-                                    <span class="lbl">Done: <span class="num" id="completed_@i" style="color:#27ae60;">@unit.CompletedQuantity</span></span>
-                                    <span class="lbl">Left: <span class="num" id="remaining_@i" style="color:#dc3545;">@unit.RemainingQuantity</span></span>
-                                    <span class="lbl">Today</span>
-                                    <input type="number" class="service-qty-input" name="Units[@i].ServiceQuantity" value="0" min="0" max="@unit.RemainingQuantity" data-total="@unit.TotalQuantity" data-completed="@unit.CompletedQuantity" data-completed-id="completed_@i" data-remaining-id="remaining_@i" data-summary-completed-id="summary_completed_@i" data-summary-remaining-id="summary_remaining_@i" />
-                                    <span class="total">max @unit.RemainingQuantity</span>
-                                </div> *@
-                                <div class="mt-1" style="font-size:.65rem; color:#6b7c85;">
+                                <div class="mt-1" style="font-size:.65rem;color:#6b7c85;">
                                     <i class="fas fa-file-contract me-1"></i>Contract @(unit.ContractMonths ?? 0)m ·
                                     <i class="fas fa-tools mx-1"></i>Maint every @(unit.MaintenanceMonths ?? 0)m ·
                                     <i class="fas fa-calendar mx-1"></i>End @(unit.WarrantyEndDate?.ToString("dd MMM yyyy") ?? "-")
@@ -941,208 +670,179 @@
                 }
                 else
                 {
+
                     <div class="cs-empty">No installation units</div>
                 }
 
                 <div class="problem-section">
-
                     <label class="cs-lbl">Problem Found</label>
-
                     <div class="problem-modal-header">
-
-                        <button type="button"
-                                class="problem-select-btn"
-                                onclick="openProblemModal()">
-                            <i class="bi bi-exclamation-circle"></i>
-                            Select Problems
-                        </button>
-
-                        <div id="selectedProblemText" class="selected-problems-text">
-                            No problems selected
-                        </div>
+                        <button type="button" class="problem-select-btn" onclick="openProblemModal()"><i class="bi bi-exclamation-circle"></i> Select Problems</button>
+                        <div id="selectedProblemText" class="selected-problems-text">No problems selected</div>
                     </div>
-                    <input type="hidden"
-                           name="ProblemFound"
-                           id="ProblemFound" />
-
                 </div>
 
                 <div id="problemModal" class="problem-modal">
-
                     <div class="problem-modal-content">
-
                         <div class="problem-modal-header">
-
                             <h5>Select Problems</h5>
-@* 
-                            <div id="selectedProblemText" class="selected-problems-text">
-                                No problems selected
-                            </div> *@
-
-                            <button type="button"
-                                    class="problem-close-btn"
-                                    onclick="closeProblemModal()">
-                                &times;
-                            </button>
-
+                            <button type="button" class="problem-close-btn" onclick="closeProblemModal()">&times;</button>
                         </div>
-
                         <div class="problem-modal-body">
-
-                            <input type="text"
-                                   id="problemSearch"
-                                   class="problem-search"
-                                   placeholder="Search problems..." />
-
+                            <input type="text" id="problemSearch" class="problem-search" placeholder="Search problems..." />
                             <div class="problem-options">
-
                                 @foreach (var p in problemOptions)
                                 {
                                     <label class="problem-option">
-
-                                        <input type="checkbox"
-                                               class="problem-checkbox"
-                                               value="@p" />
-
+                                        <input type="checkbox" class="problem-checkbox" value="@p" checked="@selectedProblems.Contains(p)" />
                                         <span>@p</span>
-
                                     </label>
                                 }
-
                             </div>
-
                         </div>
-
                         <div class="problem-modal-footer">
-
-                            <button type="button"
-                                    class="btn-clear-problems"
-                                    onclick="clearProblems()">
-                                Clear
-                            </button>
-
-                            <button type="button"
-                                    class="btn-confirm-problems"
-                                    id="btnConfirmProblems">
-                                Confirm
-                            </button>
-
+                            <button type="button" class="btn-clear-problems">Clear</button>
+                            <button type="button" class="btn-confirm-problems" id="btnConfirmProblems">Confirm</button>
                         </div>
-
                     </div>
-
                 </div>
 
-                <div class="cs-sec d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-microchip"></i> Parts</span>
-                    <button type="button" class="cs-btn" onclick="addPart()">+ Add Part</button>
-                </div>   
+                <div class="cs-sec"><span><i class="fas fa-microchip"></i> Parts</span><button type="button" class="cs-btn" onclick="addPart()">+ Add Part</button></div>
                 <table class="cs-table" id="partsTable">
                     <thead><tr><th>Part</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead>
                     <tbody>
-                        <tr>
-                            <td>
-                                <div class="cs-drop">
-                                    <select class="cs-select" id="partSelect_0" onchange="handlePart(this,'partText_0')">
-                                        <option value="">-- Select --</option>
-                                        <option value="Compressor">Compressor</option>
-                                        <option value="Fan Motor">Fan Motor</option>
-                                        <option value="PCB Board">PCB</option>
-                                        <option value="Capacitor">Capacitor</option>
-                                        <option value="Thermostat">Thermostat</option>
-                                        <option value="Remote Control">Remote</option>
-                                        <option value="Air Filter">Filter</option>
-                                        <option value="Copper Pipe">Copper Pipe</option>
-                                        <option value="Drain Pipe">Drain Pipe</option>
-                                        <option value="Refrigerant Gas">Gas</option>
-                                        <option value="Electrical Wire">Wire</option>
-                                        <option value="Blower Wheel">Blower</option>
-                                        <option value="Bearing">Bearing</option>
-                                        <option value="Valve">Valve</option>
-                                        <option value="Sensor">Sensor</option>
-                                        <option value="Other">Other</option>
-                                    </select>
-                                    <button type="button" class="cs-pen" onclick="togglePart('partText_0','partHidden_0')"><i class="fas fa-pen"></i></button>
-                                </div>
-                                <input type="text" class="cs-input cs-custom" id="partText_0" placeholder="Custom..." />
-                                <input type="hidden" name="Parts[0].PartName" id="partHidden_0" />
-                            </td>
-                            <td><input type="number" class="cs-input qty" name="Parts[0].Quantity" value="1" min="1" /></td>
-                            <td><input type="number" class="cs-input price" name="Parts[0].UnitPrice" placeholder="0" min="0" step="0.01" /></td>
-                            <td><input type="text" class="cs-input total" readonly /></td>
-                            <td><button type="button" class="del" onclick="rmRow(this)">✕</button></td>
-                        </tr>
+                        @for (int pi = 0; pi < parts.Count; pi++)
+                        {
+                            var p = parts[pi];
+                            var isCustomPart = !string.IsNullOrWhiteSpace(p.PartName) && !partOpts.Contains(p.PartName);
+                            <tr>
+                                <td>
+                                    <div class="cs-drop">
+                                        <select class="cs-select" id="partSelect_@pi" onchange="handlePart(this,'partText_@pi')">
+                                            <option value="">-- Select --</option>
+                                            @foreach (var opt in partOpts)
+                                            {
+                                                if (p.PartName == opt)
+                                                {
+                                                    <option value="@opt" selected>@opt</option>
+                                                }
+                                                else
+                                                {
+                                                    <option value="@opt">@opt</option>
+                                                }
+                                            }
+                                            @if (p.PartName == "Other" || isCustomPart)
+                                            {
+                                                <option value="Other" selected>Other</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="Other">Other</option>
+                                            }
+                                        </select>
+                                        <button type="button" class="cs-pen" onclick="togglePart('partText_@pi','partHidden_@pi')"><i class="fas fa-pen"></i></button>
+                                    </div>
+                                    <input type="text" class="cs-input cs-custom @(isCustomPart ? "active" : "")" id="partText_@pi" placeholder="Custom..." value="@(isCustomPart? p.PartName: "")" oninput="syncHidden('partText_@pi','partHidden_@pi')" />
+                                    <input type="hidden" name="Parts[@pi].PartName" id="partHidden_@pi" value="@p.PartName" />
+                                </td>
+                                <td><input type="number" class="cs-input qty" name="Parts[@pi].Quantity" value="@(p.Quantity > 0 ? p.Quantity : 1)" min="1" /></td>
+                                <td><input type="number" class="cs-input price" name="Parts[@pi].UnitPrice" value="@p.UnitPrice" placeholder="0" min="0" step="0.01" /></td>
+                                <td><input type="text" class="cs-input total" value="@((p.Quantity * p.UnitPrice).ToString("N2"))" readonly /></td>
+                                <td><button type="button" class="del" onclick="rmRow(this)">✕</button></td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
-                @* <button type="button" class="cs-btn" onclick="addPart()">+ Add Part</button> *@
 
-                <div class="cs-sec d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-receipt"></i> Charges</span>
-                    <button type="button" class="cs-btn" onclick="addCharge()">+ Add Charge</button>
-                </div>
-
+                <div class="cs-sec"><span><i class="fas fa-receipt"></i> Charges</span><button type="button" class="cs-btn" onclick="addCharge()">+ Add Charge</button></div>
                 <table class="cs-table" id="chargesTable">
                     <thead><tr><th>Description</th><th>Amount</th><th></th></tr></thead>
                     <tbody>
-                        <tr>
-                            <td>
-                                <div class="cs-drop">
-                                    <select class="cs-select" id="chargeSelect_0" onchange="handleCharge(this,'chargeText_0')">
-                                        <option value="">-- Select --</option>
-                                        <option value="Cleaning Service">Cleaning</option>
-                                        <option value="Gas Refill">Gas Refill</option>
-                                        <option value="Installation Fee">Installation</option>
-                                        <option value="Dismantle Fee">Dismantle</option>
-                                        <option value="Relocation Fee">Relocation</option>
-                                        <option value="Inspection Fee">Inspection</option>
-                                        <option value="Repair Labor">Repair Labor</option>
-                                        <option value="Maintenance Fee">Maintenance</option>
-                                        <option value="Other">Other</option>
-                                    </select>
-                                    <button type="button" class="cs-pen" onclick="toggleCharge('chargeText_0','chargeHidden_0')"><i class="fas fa-pen"></i></button>
-                                </div>
-                                <input type="text" class="cs-input cs-custom" id="chargeText_0" placeholder="Custom..." />
-                                <input type="hidden" name="Charges[0].Description" id="chargeHidden_0" />
-                            </td>
-                            <td><input type="number" class="cs-input chargeAmount" name="Charges[0].Amount" placeholder="0" min="0" step="0.01" /></td>
-                            <td><button type="button" class="del" onclick="rmCharge(this)">✕</button></td>
-                        </tr>
+                        @for (int ci = 0; ci < charges.Count; ci++)
+                        {
+                            var c = charges[ci];
+                            var isCustomCharge = !string.IsNullOrWhiteSpace(c.Description) && !chargeOpts.Contains(c.Description);
+                            <tr>
+                                <td>
+                                    <div class="cs-drop">
+                                        <select class="cs-select" id="chargeSelect_@ci" onchange="handleCharge(this,'chargeText_@ci')">
+                                            <option value="">-- Select --</option>
+                                            @foreach (var opt in chargeOpts)
+                                            {
+                                                if (c.Description == opt)
+                                                {
+                                                    <option value="@opt" selected>@opt</option>
+                                                }
+                                                else
+                                                {
+                                                    <option value="@opt">@opt</option>
+                                                }
+                                            }
+                                            @if (c.Description == "Other" || isCustomCharge)
+                                            {
+                                                <option value="Other" selected>Other</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="Other">Other</option>
+                                            }
+                                        </select>
+                                        <button type="button" class="cs-pen" onclick="toggleCharge('chargeText_@ci','chargeHidden_@ci')"><i class="fas fa-pen"></i></button>
+                                    </div>
+                                    <input type="text" class="cs-input cs-custom @(isCustomCharge ? "active" : "")" id="chargeText_@ci" placeholder="Custom..." value="@(isCustomCharge? c.Description: "")" oninput="syncHidden('chargeText_@ci','chargeHidden_@ci')" />
+                                    <input type="hidden" name="Charges[@ci].Description" id="chargeHidden_@ci" value="@c.Description" />
+                                </td>
+                                <td><input type="number" class="cs-input chargeAmount" name="Charges[@ci].Amount" value="@c.Amount" placeholder="0" min="0" step="0.01" /></td>
+                                <td><button type="button" class="del" onclick="rmCharge(this)">✕</button></td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
-               @*  <button type="button" class="cs-btn" onclick="addCharge()">+ Add Charge</button> *@
 
-                <div class="cs-sec d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-wallet"></i> Expenses</span>
-                    <button type="button" class="cs-btn" onclick="addExpense()">+ Add Expense</button>
-                </div>
+                <div class="cs-sec"><span><i class="fas fa-wallet"></i> Expenses</span><button type="button" class="cs-btn" onclick="addExpense()">+ Add Expense</button></div>
                 <table class="cs-table" id="expensesTable">
                     <thead><tr><th>Description</th><th>Amount</th><th></th></tr></thead>
                     <tbody>
-                        <tr>
-                            <td>
-                                <div class="cs-drop">
-                                    <select class="cs-select" id="expenseSelect_0" onchange="handleExpense(this,'expenseText_0')">
-                                        <option value="">-- Select --</option>
-                                        <option value="Transportation">Transport</option>
-                                        <option value="Fuel">Fuel</option>
-                                        <option value="Parking Fee">Parking</option>
-                                        <option value="Toll Fee">Toll</option>
-                                        <option value="Equipment Rental">Rental</option>
-                                        <option value="Tool Purchase">Tools</option>
-                                        <option value="Meals">Meals</option>
-                                        <option value="Other">Other</option>
-                                    </select>
-                                    <button type="button" class="cs-pen" onclick="toggleExpense('expenseText_0','expenseHidden_0')"><i class="fas fa-pen"></i></button>
-                                </div>
-                                <input type="text" class="cs-input cs-custom" id="expenseText_0" placeholder="Custom..." />
-                                <input type="hidden" name="Expenses[0].Description" id="expenseHidden_0" />
-                            </td>
-                            <td><input type="number" class="cs-input expenseAmount" name="Expenses[0].Amount" placeholder="0" min="0" step="0.01" /></td>
-                            <td><button type="button" class="del" onclick="rmExpense(this)">✕</button></td>
-                        </tr>
+                        @for (int ei = 0; ei < expenses.Count; ei++)
+                        {
+                            var e = expenses[ei];
+                            var isCustomExp = !string.IsNullOrWhiteSpace(e.Description) && !expOpts.Contains(e.Description);
+                            <tr>
+                                <td>
+                                    <div class="cs-drop">
+                                        <select class="cs-select" id="expenseSelect_@ei" onchange="handleExpense(this,'expenseText_@ei')">
+                                            <option value="">-- Select --</option>
+                                            @foreach (var opt in expOpts)
+                                            {
+                                                if (e.Description == opt)
+                                                {
+                                                    <option value="@opt" selected>@opt</option>
+                                                }
+                                                else
+                                                {
+                                                    <option value="@opt">@opt</option>
+                                                }
+                                            }
+                                            @if (e.Description == "Other" || isCustomExp)
+                                            {
+                                                <option value="Other" selected>Other</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="Other">Other</option>
+                                            }
+                                        </select>
+                                        <button type="button" class="cs-pen" onclick="toggleExpense('expenseText_@ei','expenseHidden_@ei')"><i class="fas fa-pen"></i></button>
+                                    </div>
+                                    <input type="text" class="cs-input cs-custom @(isCustomExp ? "active" : "")" id="expenseText_@ei" placeholder="Custom..." value="@(isCustomExp? e.Description: "")" oninput="syncHidden('expenseText_@ei','expenseHidden_@ei')" />
+                                    <input type="hidden" name="Expenses[@ei].Description" id="expenseHidden_@ei" value="@e.Description" />
+                                </td>
+                                <td><input type="number" class="cs-input expenseAmount" name="Expenses[@ei].Amount" value="@e.Amount" placeholder="0" min="0" step="0.01" /></td>
+                                <td><button type="button" class="del" onclick="rmExpense(this)">✕</button></td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
-               @*  <button type="button" class="cs-btn" onclick="addExpense()">+ Add Expense</button> *@
 
                 <div class="cs-th"><i class="fas fa-file-invoice-dollar"></i> Summary</div>
                 <div class="cs-summary">
@@ -1185,19 +885,7 @@
                 </div>
 
                 <div class="cs-actions">
-                    @* <button type="button" id="btnPreview" class="cs-save alt">
-                        <i class="fas fa-file-invoice"></i> Preview
-                    </button> *@
-                    <button type="submit" class="cs-save"><i class="fas fa-save"></i> Save</button>
-                </div>
-                <div class="modal fade" id="invoiceModal" tabindex="-1">
-                    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-                        <div class="modal-content">
-                            <div class="modal-body p-0" id="invoiceModalBody">
-                                <div class="text-center p-4"><i class="fas fa-spinner fa-spin"></i> Loading...</div>
-                            </div>
-                        </div>
-                    </div>
+                    <button type="submit" class="cs-save"><i class="fas fa-save"></i> @(Model.IsEdit ? "Update" : "Save")</button>
                 </div>
             </form>
         </div>
@@ -1205,296 +893,192 @@
 </div>
 
 <script>
-    function togglePart(t, h) { const ti = document.getElementById(t), hi = document.getElementById(h); if (ti && hi) { ti.classList.toggle('active'); if (ti.classList.contains('active')) ti.focus(); hi.value = ti.value; } }
-    function toggleCharge(t, h) { const ti = document.getElementById(t), hi = document.getElementById(h); if (ti && hi) { ti.classList.toggle('active'); if (ti.classList.contains('active')) ti.focus(); hi.value = ti.value; } }
-    function toggleExpense(t, h) { const ti = document.getElementById(t), hi = document.getElementById(h); if (ti && hi) { ti.classList.toggle('active'); if (ti.classList.contains('active')) ti.focus(); hi.value = ti.value; } }
+    let partIndex = @parts.Count, chargeIndex = @charges.Count, expenseIndex = @expenses.Count;
+    const partOpts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(partOpts));
+    const chargeOpts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(chargeOpts));
+    const expOpts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(expOpts));
+    const problemColors = [
+        { bg:'#eafaf1',color:'#1e8449',border:'#a9e5bd' },{ bg:'#fef5e7',color:'#b9770e',border:'#f8d7a3' },
+        { bg:'#e0f2f4',color:'#1a6b77',border:'#a3d4da' },{ bg:'#fde2e4',color:'#c0392b',border:'#f5b7b1' },
+        { bg:'#eaf2fa',color:'#2471a3',border:'#aed6f1' },{ bg:'#f4ecf7',color:'#7d3c98',border:'#d2b4de' },
+        { bg:'#fef9e7',color:'#b7950b',border:'#f7dc6f' },{ bg:'#ebf5fb',color:'#1f618d',border:'#85c1e9' }
+    ];
 
-    function handlePart(sel, id) { const t = document.getElementById(id), h = document.getElementById(id.replace('partText_', 'partHidden_')); if (sel.value === 'Other') { t.classList.add('active'); t.focus(); h.value = ''; } else { t.classList.remove('active'); h.value = sel.value; } }
-    function handleCharge(sel, id) { const t = document.getElementById(id), h = document.getElementById(id.replace('chargeText_', 'chargeHidden_')); if (sel.value === 'Other') { t.classList.add('active'); t.focus(); h.value = ''; } else { t.classList.remove('active'); h.value = sel.value; } }
-    function handleExpense(sel, id) { const t = document.getElementById(id), h = document.getElementById(id.replace('expenseText_', 'expenseHidden_')); if (sel.value === 'Other') { t.classList.add('active'); t.focus(); h.value = ''; } else { t.classList.remove('active'); h.value = sel.value; } }
+    function syncHidden(t,h){ const ti=document.getElementById(t),hi=document.getElementById(h); if(ti&&hi) hi.value=ti.value; }
+    function togglePart(t,h){ const ti=document.getElementById(t),hi=document.getElementById(h); if(ti&&hi){ ti.classList.toggle('active'); if(ti.classList.contains('active')) ti.focus(); hi.value=ti.value; } }
+    function toggleCharge(t,h){ const ti=document.getElementById(t),hi=document.getElementById(h); if(ti&&hi){ ti.classList.toggle('active'); if(ti.classList.contains('active')) ti.focus(); hi.value=ti.value; } }
+    function toggleExpense(t,h){ const ti=document.getElementById(t),hi=document.getElementById(h); if(ti&&hi){ ti.classList.toggle('active'); if(ti.classList.contains('active')) ti.focus(); hi.value=ti.value; } }
 
-    function calcInvoice() {
-        let p = 0;
-        document.querySelectorAll('#partsTable tbody tr').forEach(r => {
-            const q = parseFloat(r.querySelector('.qty')?.value || 0);
-            const pr = parseFloat(r.querySelector('.price')?.value || 0);
-            const t = q * pr;
-            const ti = r.querySelector('.total');
-            if (ti) ti.value = t.toFixed(2);
-            p += t;
+    function handlePart(sel,id){ const t=document.getElementById(id),h=document.getElementById(id.replace('partText_','partHidden_')); if(sel.value==='Other'){ t.classList.add('active'); t.focus(); h.value=t.value; } else { t.classList.remove('active'); t.value=''; h.value=sel.value; } }
+    function handleCharge(sel,id){ const t=document.getElementById(id),h=document.getElementById(id.replace('chargeText_','chargeHidden_')); if(sel.value==='Other'){ t.classList.add('active'); t.focus(); h.value=t.value; } else { t.classList.remove('active'); t.value=''; h.value=sel.value; } }
+    function handleExpense(sel,id){ const t=document.getElementById(id),h=document.getElementById(id.replace('expenseText_','expenseHidden_')); if(sel.value==='Other'){ t.classList.add('active'); t.focus(); h.value=t.value; } else { t.classList.remove('active'); t.value=''; h.value=sel.value; } }
+
+    function calcInvoice(){
+        let p=0;
+        document.querySelectorAll('#partsTable tbody tr').forEach(r=>{
+            const q=parseFloat(r.querySelector('.qty')?.value||0);
+            const pr=parseFloat(r.querySelector('.price')?.value||0);
+            const t=q*pr; const ti=r.querySelector('.total');
+            if(ti) ti.value=t.toFixed(2); p+=t;
         });
-        let c = 0;
-        document.querySelectorAll('.chargeAmount').forEach(x => c += parseFloat(x.value || 0));
-        let e = 0;
-        document.querySelectorAll('.expenseAmount').forEach(x => e += parseFloat(x.value || 0));
-        document.getElementById('partsTotal').value = p.toFixed(2);
-        document.getElementById('chargeTotal').value = c.toFixed(2);
-        document.getElementById('expenseTotal').value = e.toFixed(2);
-        document.getElementById('grandTotal').value = (p + c + e).toFixed(2);
+        let c=0; document.querySelectorAll('.chargeAmount').forEach(x=>c+=parseFloat(x.value||0));
+        let e=0; document.querySelectorAll('.expenseAmount').forEach(x=>e+=parseFloat(x.value||0));
+        document.getElementById('partsTotal').value=p.toFixed(2);
+        document.getElementById('chargeTotal').value=c.toFixed(2);
+        document.getElementById('expenseTotal').value=e.toFixed(2);
+        document.getElementById('grandTotal').value=(p+c+e).toFixed(2);
     }
-    document.addEventListener('input', calcInvoice);
+    document.addEventListener('input',calcInvoice);
 
-    let partIndex = 1, chargeIndex = 1, expenseIndex = 1;
+    function buildOpts(list,selected,isCustom){
+        let html='<option value="">-- Select --</option>';
+        list.forEach(o=>{ html+=`<option value="${o}" ${selected===o?'selected':''}>${o}</option>`; });
+        html+=`<option value="Other" ${(selected==='Other'||isCustom)?'selected':''}>Other</option>`;
+        return html;
+    }
 
-    function addPart() {
-        const t = document.querySelector('#partsTable tbody');
-        t.insertAdjacentHTML('beforeend', `<tr>
+    function addPart(){
+        const isC=false;
+        const row=`<tr>
             <td>
                 <div class="cs-drop">
-                    <select class="cs-select" id="partSelect_${partIndex}" onchange="handlePart(this,'partText_${partIndex}')">
-                        <option value="">-- Select --</option>
-                        <option value="Compressor">Compressor</option>
-                        <option value="Fan Motor">Fan Motor</option>
-                        <option value="PCB Board">PCB</option>
-                        <option value="Capacitor">Capacitor</option>
-                        <option value="Thermostat">Thermostat</option>
-                        <option value="Remote Control">Remote</option>
-                        <option value="Air Filter">Filter</option>
-                        <option value="Copper Pipe">Copper Pipe</option>
-                        <option value="Drain Pipe">Drain Pipe</option>
-                        <option value="Refrigerant Gas">Gas</option>
-                        <option value="Electrical Wire">Wire</option>
-                        <option value="Blower Wheel">Blower</option>
-                        <option value="Bearing">Bearing</option>
-                        <option value="Valve">Valve</option>
-                        <option value="Sensor">Sensor</option>
-                        <option value="Other">Other</option>
-                    </select>
+                    <select class="cs-select" id="partSelect_${partIndex}" onchange="handlePart(this,'partText_${partIndex}')">${buildOpts(partOpts,'',false)}</select>
                     <button type="button" class="cs-pen" onclick="togglePart('partText_${partIndex}','partHidden_${partIndex}')"><i class="fas fa-pen"></i></button>
                 </div>
-                <input type="text" class="cs-input cs-custom" id="partText_${partIndex}" placeholder="Custom..." />
+                <input type="text" class="cs-input cs-custom" id="partText_${partIndex}" placeholder="Custom..." oninput="syncHidden('partText_${partIndex}','partHidden_${partIndex}')" />
                 <input type="hidden" name="Parts[${partIndex}].PartName" id="partHidden_${partIndex}" />
             </td>
             <td><input type="number" class="cs-input qty" name="Parts[${partIndex}].Quantity" value="1" min="1" /></td>
             <td><input type="number" class="cs-input price" name="Parts[${partIndex}].UnitPrice" placeholder="0" min="0" step="0.01" /></td>
             <td><input type="text" class="cs-input total" readonly /></td>
             <td><button type="button" class="del" onclick="rmRow(this)">✕</button></td>
-        </tr>`);
-        partIndex++;
-        calcInvoice();
+        </tr>`;
+        document.querySelector('#partsTable tbody').insertAdjacentHTML('beforeend',row);
+        partIndex++; calcInvoice();
     }
 
-    function addCharge() {
-        const t = document.querySelector('#chargesTable tbody');
-        t.insertAdjacentHTML('beforeend', `<tr>
+    function addCharge(){
+        const row=`<tr>
             <td>
                 <div class="cs-drop">
-                    <select class="cs-select" id="chargeSelect_${chargeIndex}" onchange="handleCharge(this,'chargeText_${chargeIndex}')">
-                        <option value="">-- Select --</option>
-                        <option value="Cleaning Service">Cleaning</option>
-                        <option value="Gas Refill">Gas Refill</option>
-                        <option value="Installation Fee">Installation</option>
-                        <option value="Repair Labor">Repair Labor</option>
-                        <option value="Maintenance Fee">Maintenance</option>
-                        <option value="Other">Other</option>
-                    </select>
+                    <select class="cs-select" id="chargeSelect_${chargeIndex}" onchange="handleCharge(this,'chargeText_${chargeIndex}')">${buildOpts(chargeOpts,'',false)}</select>
                     <button type="button" class="cs-pen" onclick="toggleCharge('chargeText_${chargeIndex}','chargeHidden_${chargeIndex}')"><i class="fas fa-pen"></i></button>
                 </div>
-                <input type="text" class="cs-input cs-custom" id="chargeText_${chargeIndex}" placeholder="Custom..." />
+                <input type="text" class="cs-input cs-custom" id="chargeText_${chargeIndex}" placeholder="Custom..." oninput="syncHidden('chargeText_${chargeIndex}','chargeHidden_${chargeIndex}')" />
                 <input type="hidden" name="Charges[${chargeIndex}].Description" id="chargeHidden_${chargeIndex}" />
             </td>
             <td><input type="number" class="cs-input chargeAmount" name="Charges[${chargeIndex}].Amount" placeholder="0" min="0" step="0.01" /></td>
             <td><button type="button" class="del" onclick="rmCharge(this)">✕</button></td>
-        </tr>`);
-        chargeIndex++;
-        calcInvoice();
+        </tr>`;
+        document.querySelector('#chargesTable tbody').insertAdjacentHTML('beforeend',row);
+        chargeIndex++; calcInvoice();
     }
 
-       function openProblemModal() {
-        document.getElementById("problemModal").classList.add("show");
-    }
-
-    function closeProblemModal() {
-        document.getElementById("problemModal").classList.remove("show");
-    }
-
-    const problemColors = [
-        { bg: '#eafaf1', color: '#1e8449', border: '#a9e5bd' },
-        { bg: '#fef5e7', color: '#b9770e', border: '#f8d7a3' },
-        { bg: '#e0f2f4', color: '#1a6b77', border: '#a3d4da' },
-        { bg: '#fde2e4', color: '#c0392b', border: '#f5b7b1' },
-        { bg: '#eaf2fa', color: '#2471a3', border: '#aed6f1' },
-        { bg: '#f4ecf7', color: '#7d3c98', border: '#d2b4de' },
-        { bg: '#fef9e7', color: '#b7950b', border: '#f7dc6f' },
-        { bg: '#ebf5fb', color: '#1f618d', border: '#85c1e9' }
-    ];
-
-
-        document.getElementById('btnPreview').addEventListener('click', function () {
-        const form = document.getElementById('completeForm');
-        const fd = new FormData(form);
-        const modalEl = document.getElementById('invoiceModal');
-        const body = document.getElementById('invoiceModalBody');
-
-        body.innerHTML = '<div class="text-center p-4"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
-        bootstrap.Modal.getOrCreateInstance(modalEl).show();
-
-        fetch('@Url.Action("PreviewInvoiceAsync", "TechnicianService")', {
-            method: 'POST',
-            body: fd
-        })
-        .then(r => {
-            if (!r.ok) throw new Error('Preview failed');
-            return r.text();
-        })
-        .then(html => { body.innerHTML = html; })
-        .catch(() => {
-            body.innerHTML = '<div class="text-danger p-3">Failed to load preview.</div>';
-        });
-    });
-
-
-    function renderProblemChips(problems) {
-        const container = document.getElementById("selectedProblemText");
-        if (!container) return;
-
-        container.innerHTML = "";
-
-        if (!problems || problems.length === 0) {
-            container.textContent = "No problems selected";
-            return;
-        }
-
-        problems.forEach((p, i) => {
-            const c = problemColors[i % problemColors.length];
-            const chip = document.createElement("span");
-            chip.className = "problem-chip";
-            chip.style.background = c.bg;
-            chip.style.color = c.color;
-            chip.style.borderColor = c.border;
-            chip.innerHTML = `<i class="bi bi-exclamation-circle"></i>${p}<span class="chip-x" data-problem="${p}">&times;</span>`;
-            container.appendChild(chip);
-        });
-    }
-
-    function confirmProblems() {
-        try {
-            const selected = Array.from(
-                document.querySelectorAll(".problem-checkbox:checked")
-            ).map(x => x.value);
-
-            const hidden = document.getElementById("ProblemFound");
-            if (hidden) hidden.value = selected.join(", ");
-
-            renderProblemChips(selected);
-        } catch (err) {
-            console.error("confirmProblems error:", err);
-        } finally {
-            closeProblemModal();
-        }
-    }
-
-    function clearProblems() {
-        document.querySelectorAll(".problem-checkbox")
-            .forEach(x => x.checked = false);
-
-        const hidden = document.getElementById("ProblemFound");
-        if (hidden) hidden.value = "";
-
-        renderProblemChips([]);
-    }
-
-    document.addEventListener("click", function (e) {
-        if (e.target.closest(".btn-confirm-problems")) {
-            e.preventDefault();
-            confirmProblems();
-        }
-
-        if (e.target.closest(".btn-clear-problems")) {
-            e.preventDefault();
-            clearProblems();
-        }
-
-        if (e.target.classList.contains("chip-x")) {
-            const problem = e.target.getAttribute("data-problem");
-
-            document.querySelectorAll(".problem-checkbox")
-                .forEach(x => {
-                    if (x.value === problem) x.checked = false;
-                });
-
-            const remaining = Array.from(
-                document.querySelectorAll(".problem-checkbox:checked")
-            ).map(x => x.value);
-
-            const hidden = document.getElementById("ProblemFound");
-            if (hidden) hidden.value = remaining.join(", ");
-
-            renderProblemChips(remaining);
-        }
-    });
-
-    const search = document.getElementById("problemSearch");
-    if (search) {
-        search.addEventListener("input", function () {
-            const keyword = this.value.toLowerCase();
-            document.querySelectorAll(".problem-option").forEach(option => {
-                const text = option.innerText.toLowerCase();
-                option.style.display = text.includes(keyword) ? "flex" : "none";
-            });
-        });
-    }
-
-    const modal = document.getElementById("problemModal");
-    if (modal) {
-        modal.addEventListener("click", function (e) {
-            if (e.target === this) closeProblemModal();
-        });
-    }
-
-    function addExpense() {
-        const t = document.querySelector('#expensesTable tbody');
-        t.insertAdjacentHTML('beforeend', `<tr>
+    function addExpense(){
+        const row=`<tr>
             <td>
                 <div class="cs-drop">
-                    <select class="cs-select" id="expenseSelect_${expenseIndex}" onchange="handleExpense(this,'expenseText_${expenseIndex}')">
-                        <option value="">-- Select --</option>
-                        <option value="Transportation">Transport</option>
-                        <option value="Fuel">Fuel</option>
-                        <option value="Parking Fee">Parking</option>
-                        <option value="Meals">Meals</option>
-                        <option value="Other">Other</option>
-                    </select>
+                    <select class="cs-select" id="expenseSelect_${expenseIndex}" onchange="handleExpense(this,'expenseText_${expenseIndex}')">${buildOpts(expOpts,'',false)}</select>
                     <button type="button" class="cs-pen" onclick="toggleExpense('expenseText_${expenseIndex}','expenseHidden_${expenseIndex}')"><i class="fas fa-pen"></i></button>
                 </div>
-                <input type="text" class="cs-input cs-custom" id="expenseText_${expenseIndex}" placeholder="Custom..." />
+                <input type="text" class="cs-input cs-custom" id="expenseText_${expenseIndex}" placeholder="Custom..." oninput="syncHidden('expenseText_${expenseIndex}','expenseHidden_${expenseIndex}')" />
                 <input type="hidden" name="Expenses[${expenseIndex}].Description" id="expenseHidden_${expenseIndex}" />
             </td>
             <td><input type="number" class="cs-input expenseAmount" name="Expenses[${expenseIndex}].Amount" placeholder="0" min="0" step="0.01" /></td>
             <td><button type="button" class="del" onclick="rmExpense(this)">✕</button></td>
-        </tr>`);
-        expenseIndex++;
-        calcInvoice();
+        </tr>`;
+        document.querySelector('#expensesTable tbody').insertAdjacentHTML('beforeend',row);
+        expenseIndex++; calcInvoice();
     }
 
-    function rmRow(b) { b.closest('tr').remove(); calcInvoice(); }
-    function rmCharge(b) { b.closest('tr').remove(); calcInvoice(); }
-    function rmExpense(b) { b.closest('tr').remove(); calcInvoice(); }
+    function rmRow(b){ b.closest('tr').remove(); calcInvoice(); }
+    function rmCharge(b){ b.closest('tr').remove(); calcInvoice(); }
+    function rmExpense(b){ b.closest('tr').remove(); calcInvoice(); }
 
-    function bindPreview(inputId, previewId) {
-        const input = document.getElementById(inputId);
-        let dt = new DataTransfer();
-        input.addEventListener('change', function () {
-            Array.from(input.files).forEach(f => dt.items.add(f));
-            input.files = dt.files;
-            render();
+    function openProblemModal(){ document.getElementById('problemModal').classList.add('show'); }
+    function closeProblemModal(){ document.getElementById('problemModal').classList.remove('show'); }
+
+    function renderProblemChips(problems){
+        const container=document.getElementById('selectedProblemText');
+        if(!container) return;
+        container.innerHTML='';
+        if(!problems||problems.length===0){ container.textContent='No problems selected'; return; }
+        problems.forEach((p,i)=>{
+            const c=problemColors[i%problemColors.length];
+            const chip=document.createElement('span');
+            chip.className='problem-chip';
+            chip.style.background=c.bg; chip.style.color=c.color; chip.style.borderColor=c.border;
+            const icon=document.createElement('i'); icon.className='bi bi-exclamation-circle';
+            const txt=document.createTextNode(p);
+            const x=document.createElement('span'); x.className='chip-x'; x.textContent='×'; x.style.cursor='pointer';
+            x.addEventListener('click',function(e){ e.stopPropagation(); e.preventDefault(); removeProblem(p); });
+            chip.appendChild(icon); chip.appendChild(txt); chip.appendChild(x);
+            container.appendChild(chip);
         });
-        function render() {
-            const p = document.getElementById(previewId);
-            p.innerHTML = '';
-            Array.from(dt.files).forEach((file, i) => {
-                const r = new FileReader();
-                r.onload = e => {
-                    const d = document.createElement('div');
-                    d.className = 'cs-photo-item';
-                    d.innerHTML = `<img src="${e.target.result}" /><button type="button" class="x">×</button>`;
-                    d.querySelector('.x').onclick = () => {
-                        const nd = new DataTransfer();
-                        Array.from(dt.files).forEach((f, j) => { if (j !== i) nd.items.add(f); });
-                        dt = nd; input.files = dt.files; render();
+    }
+
+    function removeProblem(problem){
+        document.querySelectorAll('.problem-checkbox').forEach(cb=>{ if(cb.value===problem) cb.checked=false; });
+        const remaining=Array.from(document.querySelectorAll('.problem-checkbox:checked')).map(x=>x.value);
+        const h=document.getElementById('ProblemFound'); if(h) h.value=remaining.join(', ');
+        renderProblemChips(remaining);
+    }
+
+    function confirmProblems(){
+        const selected=Array.from(document.querySelectorAll('.problem-checkbox:checked')).map(x=>x.value);
+        const h=document.getElementById('ProblemFound'); if(h) h.value=selected.join(', ');
+        renderProblemChips(selected);
+        closeProblemModal();
+    }
+
+    function clearProblems(){
+        document.querySelectorAll('.problem-checkbox').forEach(x=>x.checked=false);
+        const h=document.getElementById('ProblemFound'); if(h) h.value='';
+        renderProblemChips([]);
+    }
+
+    document.getElementById('btnConfirmProblems').addEventListener('click',function(e){ e.preventDefault(); confirmProblems(); });
+    document.querySelector('.btn-clear-problems').addEventListener('click',function(e){ e.preventDefault(); clearProblems(); });
+
+    const searchEl=document.getElementById('problemSearch');
+    if(searchEl) searchEl.addEventListener('input',function(){
+        const k=this.value.toLowerCase();
+        document.querySelectorAll('.problem-option').forEach(o=>{ o.style.display=o.innerText.toLowerCase().includes(k)?'flex':'none'; });
+    });
+
+    const modalEl=document.getElementById('problemModal');
+    if(modalEl) modalEl.addEventListener('click',function(e){ if(e.target===this) closeProblemModal(); });
+
+    (function initProblems(){
+        const h=document.getElementById('ProblemFound');
+        if(!h||!h.value) return;
+        const sel=h.value.split(',').map(s=>s.trim()).filter(Boolean);
+        document.querySelectorAll('.problem-checkbox').forEach(cb=>cb.checked=sel.includes(cb.value));
+        renderProblemChips(sel);
+    })();
+
+    function bindPreview(inputId,previewId){
+        const input=document.getElementById(inputId);
+        let dt=new DataTransfer();
+        input.addEventListener('change',function(){
+            Array.from(input.files).forEach(f=>dt.items.add(f));
+            input.files=dt.files; render();
+        });
+        function render(){
+            const p=document.getElementById(previewId); p.innerHTML='';
+            Array.from(dt.files).forEach((file,i)=>{
+                const r=new FileReader();
+                r.onload=e=>{
+                    const d=document.createElement('div');
+                    d.className='cs-photo-item';
+                    d.innerHTML=`<img src="${e.target.result}" /><button type="button" class="x">×</button>`;
+                    d.querySelector('.x').onclick=()=>{
+                        const nd=new DataTransfer();
+                        Array.from(dt.files).forEach((f,j)=>{ if(j!==i) nd.items.add(f); });
+                        dt=nd; input.files=dt.files; render();
                     };
-                    d.querySelector('img').onclick = () => {
-                        document.getElementById('modalImage').src = d.querySelector('img').src;
+                    d.querySelector('img').onclick=()=>{
+                        document.getElementById('modalImage').src=d.querySelector('img').src;
                         new bootstrap.Modal(document.getElementById('imageModal')).show();
                     };
                     p.appendChild(d);
@@ -1503,79 +1087,9 @@
             });
         }
     }
-    bindPreview('beforePhotos', 'beforePreview');
-    bindPreview('afterPhotos', 'afterPreview');
-    bindPreview('problemPhotos', 'problemPreview');
-
-    document.querySelectorAll('.mp-wrap').forEach(wrap => {
-        const tags = wrap.querySelector('.mp-tags');
-        const panel = wrap.querySelector('.mp-panel');
-        const search = wrap.querySelector('.mp-search');
-        const hidden = wrap.querySelector('.mp-hidden');
-        const idx = wrap.dataset.problemIndex;
-
-        function sync() {
-            const checked = [...wrap.querySelectorAll('.mp-option input:checked')].map(i => i.value);
-            tags.innerHTML = '';
-            if (checked.length === 0) {
-                tags.innerHTML = '<span class="mp-placeholder">-- Select problems --</span>';
-            } else {
-                checked.forEach(v => {
-                    const t = document.createElement('span');
-                    t.className = 'mp-tag';
-                    t.innerHTML = `${v} <button type="button">×</button>`;
-                    t.querySelector('button').onclick = (e) => {
-                        e.stopPropagation();
-                        const cb = wrap.querySelector(`.mp-option input[value="${v}"]`);
-                        if (cb) cb.checked = false;
-                        sync();
-                    };
-                    tags.appendChild(t);
-                });
-            }
-            wrap.querySelectorAll('.mp-option').forEach(opt => {
-                opt.classList.toggle('checked', opt.querySelector('input').checked);
-            });
-            hidden.value = checked.join(', ');
-        }
-
-        tags.addEventListener('click', (e) => {
-            e.stopPropagation();
-            panel.classList.toggle('open');
-            if (panel.classList.contains('open')) search.focus();
-        });
-
-        search.addEventListener('input', () => {
-            const q = search.value.toLowerCase();
-            wrap.querySelectorAll('.mp-option').forEach(opt => {
-                opt.style.display = opt.dataset.value.toLowerCase().includes(q) ? '' : 'none';
-            });
-        });
-
-        wrap.querySelectorAll('.mp-option input').forEach(cb => {
-            cb.addEventListener('change', sync);
-        });
-
-        document.addEventListener('click', (e) => {
-            if (!wrap.contains(e.target)) panel.classList.remove('open');
-        });
-
-        sync();
-    });
-
-    document.querySelectorAll('.service-qty-input').forEach(inp => {
-        inp.addEventListener('input', function () {
-            const total = parseInt(this.dataset.total);
-            const done = parseInt(this.dataset.completed);
-            let q = parseInt(this.value) || 0;
-            let nd = done + q, nr = total - nd;
-            if (nr < 0) { nr = 0; this.value = total - done; nd = total; }
-            document.getElementById(this.dataset.completedId).innerText = nd;
-            document.getElementById(this.dataset.remainingId).innerText = nr;
-            document.getElementById(this.dataset.summaryCompletedId).innerText = nd;
-            document.getElementById(this.dataset.summaryRemainingId).innerText = nr;
-        });
-    });
+    bindPreview('beforePhotos','beforePreview');
+    bindPreview('afterPhotos','afterPreview');
+    bindPreview('problemPhotos','problemPreview');
 
     calcInvoice();
 </script>

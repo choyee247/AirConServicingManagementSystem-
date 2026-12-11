@@ -53,9 +53,12 @@ namespace AirConServicingManagementSystem.ViewModels
 
         public decimal GrandTotal { get; set; }
 
-
+        public bool IsEdit { get; set; }
+        public int ServiceRecordId { get; set; }
+        public string? ProblemFound { get; set; }
         public DateTime? CompletedDate { get; set; }
         public string? PartsReplaced { get;  set; }
         public string? ServiceType { get;  set; }
+
     }
 }
