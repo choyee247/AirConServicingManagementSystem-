@@ -4,32 +4,16 @@ namespace AirConServicingManagementSystem.Models
 {
     public class TechnicianProfileVM
     {
-
-        public int TechnicianId { get; set; }
-
-
-        public string? Username { get; set; }
-
-
-        public string? Name { get; set; }
-
-
-        public string? PhoneNumber { get; set; }
-
-
-        public string? Address { get; set; }
-
-
-        public string? Email { get; set; }
-
-
-        public string? TechnicianRole { get; set; }
-
-
-        public DateTime? JoinDate { get; set; }
-
-
-        public bool? IsAvailable { get; set; }
-
+        public int GroupId { get; set; }
+        public string? GroupName { get; set; }
+        public string? ShopName { get; set; }
+        public string? Description { get; set; }
+        public string? CoverUrl { get; set; }
+        public string? AvatarUrl { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public DateTime CurrentDateTime { get; set; }
+        public int TotalMembers { get; set; }
+        public int AvailableMembers { get; set; }
+        public List<Technician> Members { get; set; } = new();
     }
 }

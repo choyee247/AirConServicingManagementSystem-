@@ -182,6 +182,7 @@ namespace AirConServicingManagementSystem.Controllers
                         HttpContext.Session.SetInt32("TechnicianGroupId", user.GroupId.Value);
                         HttpContext.Session.SetString("TechnicianGroupName",
                             user.Group?.GroupName ?? "");
+                        HttpContext.Session.SetString("TechnicianGroupAvatar", user.Group?.AvatarUrl ?? "");
                     }
                     break;
             }
@@ -190,7 +191,7 @@ namespace AirConServicingManagementSystem.Controllers
         {
             "SystemAdmin" => RedirectToAction("Dashboard", "SystemAdmin"),
             "ShopAdmin" => RedirectToAction("Dashboard", "ShopAdmin"),
-            "TechnicianGroupAccount" => RedirectToAction("Dashboard", "TechnicianService"),
+            "TechnicianGroupAccount" => RedirectToAction("Index", "Appointment"),
             _ => RedirectToAction("Login", "Login")
         };
         private static bool ShopOk(User user) =>

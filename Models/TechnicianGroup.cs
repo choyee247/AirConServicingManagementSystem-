@@ -29,6 +29,12 @@ public partial class TechnicianGroup
     [Column(TypeName = "datetime")]
     public DateTime? UpdatedAt { get; set; }
 
+    [StringLength(500)]
+    public string? AvatarUrl { get; set; }
+
+    [StringLength(500)]
+    public string? CoverUrl { get; set; }
+
     [InverseProperty("Group")]
     public virtual ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 

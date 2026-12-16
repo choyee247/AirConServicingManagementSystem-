@@ -624,7 +624,7 @@
         <div class="sidebar-header">
             <div class="logo">
                 <i class="fa-solid fa-snowflake"></i>
-                <span>@shopName</span>
+               @*  <span>@shopName</span> *@
             </div>
             <button class="toggle-btn" id="toggleBtn"><i class="fas fa-bars"></i></button>
         </div>
@@ -701,13 +701,13 @@
         <div class="header">
             <button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
 
-            <h5 class="mb-0">@ViewData["Title"]</h5>
+            @* <h5 class="mb-0">@ViewData["Title"]</h5> *@
 
             <div class="header-right">
-                <div class="shop-badge d-none d-md-flex">
+               @*  <div class="shop-badge d-none d-md-flex">
                     <i class="fa-solid fa-store"></i>
                     <span>@shopName</span>
-                </div>
+                </div> *@
 
                 <div class="dropdown me-2">
                     <button class="btn btn-sm position-relative p-1" type="button" id="adminNotificationBell"
@@ -726,7 +726,7 @@
                         <div class="avatar">@(adminName?.Substring(0, 1).ToUpper())</div>
                         <div class="user-info-text">
                             <div><b>@adminName</b></div>
-                            <small>@adminRole</small>
+                           @*  <small>@adminRole</small> *@
                         </div>
                         <i class="fas fa-chevron-down user-chevron"></i>
                     </button>

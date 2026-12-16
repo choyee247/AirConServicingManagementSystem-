@@ -28,9 +28,15 @@ namespace AirConServicingManagementSystem.Controllers
         private int GroupId => HttpContext.Session.GetInt32("TechnicianGroupId") ?? 0;
         private int ShopId => HttpContext.Session.GetInt32("ShopId") ?? 0;
 
-        public async Task<IActionResult> Dashboard()
+        public IActionResult Dashboard()
+        {
+            return RedirectToAction(nameof(Overview));
+        }
+
+        public async Task<IActionResult> Overview()
         {
             if (Guard() is { } r) return r;
+
             int groupId = GroupId;
             int shopId = ShopId;
 
@@ -239,14 +245,23 @@ namespace AirConServicingManagementSystem.Controllers
                 return RedirectToAction("Create", "AirConUnit", new { serviceId = service.ServiceId });
             }
 
+            var rec = await _context.ServiceRecords
+                .Include(x => x.ServiceParts).Include(x => x.ServiceCharges)
+                .Include(x => x.ServiceExpenses).Include(x => x.ServiceRecordUnits)
+                .FirstOrDefaultAsync(x => x.ServiceRequestId == service.ServiceId);
+
+            var isEdit = rec != null;
+
             var completedIds = await _context.ServiceRecordUnits
                 .Where(x => x.ServiceRecord.ServiceRequestId == service.ServiceId)
                 .Select(x => x.AirConUnitId).Distinct().ToListAsync();
 
-            var units = aircons.GroupBy(x => new { x.BrandId, x.ModelId, x.InstallationType })
+            var units = aircons
+                .GroupBy(x => new { x.BrandId, x.ModelId, x.InstallationType })
                 .Select(g =>
                 {
-                    var f = g.First(); var ids = g.Select(x => x.Id).ToList();
+                    var f = g.First();
+                    var ids = g.Select(x => x.Id).ToList();
                     int done = ids.Count(completedIds.Contains);
                     return new ServiceUnitVM
                     {
@@ -259,17 +274,16 @@ namespace AirConServicingManagementSystem.Controllers
                         HasWarranty = f.Warranty != null,
                         WarrantyStartDate = f.Warranty?.StartDate,
                         WarrantyEndDate = f.Warranty?.EndDate,
-                        ContractMonths = f.Warranty != null ? (f.Warranty.EndDate - f.Warranty.StartDate).Days / 30 : f.WarrantyPeriodMonths,
+                        ContractMonths = f.Warranty != null
+                            ? (f.Warranty.EndDate - f.Warranty.StartDate).Days / 30
+                            : f.WarrantyPeriodMonths,
                         IsFreeService = f.Warranty != null && f.Warranty.EndDate >= DateTime.Now,
                         MaintenanceMonths = f.InstallationType == "New" ? f.NextServiceOption ?? 3 : null,
                         IsSelected = false
                     };
-                }).Where(x => x.RemainingQuantity > 0).ToList();
-
-            var rec = await _context.ServiceRecords
-                .Include(x => x.ServiceParts).Include(x => x.ServiceCharges)
-                .Include(x => x.ServiceExpenses).Include(x => x.ServiceRecordUnits)
-                .FirstOrDefaultAsync(x => x.ServiceRequestId == service.ServiceId);
+                })
+                .Where(x => isEdit || x.RemainingQuantity > 0)   // 👈 Edit mode မှာ အားလုံးပြ
+                .ToList();
 
             var model = new CompleteServiceViewModel
             {
@@ -281,7 +295,7 @@ namespace AirConServicingManagementSystem.Controllers
                 JobNo = "JOB-" + service.ServiceId,
                 Units = units,
                 CompletedDate = DateTime.Now,
-                IsEdit = rec != null,
+                IsEdit = isEdit,
                 ServiceRecordId = rec?.Id ?? 0,
                 TechnicianNote = rec?.TechnicianNote,
                 PartsReplaced = rec?.PartsReplaced,
@@ -290,19 +304,35 @@ namespace AirConServicingManagementSystem.Controllers
 
             if (rec != null)
             {
-                model.Parts = rec.ServiceParts?.Select(p => new ServicePartVM
-                { AirConUnitId = p.AirConUnitId ?? 0, PartName = p.PartName, Quantity = (int)p.Qty, UnitPrice = (decimal)p.UnitPrice }).ToList();
+                model.Parts = rec.ServiceParts?
+                    .Select(p => new ServicePartVM
+                    {
+                        AirConUnitId = p.AirConUnitId ?? 0,
+                        PartName = p.PartName,
+                        Quantity = (int)p.Qty,
+                        UnitPrice = (decimal)p.UnitPrice
+                    }).ToList() ?? new List<ServicePartVM>();
 
-                model.Charges = rec.ServiceCharges?.Select(c => new ServiceChargeVM
-                { Description = c.Description, Amount = (decimal)c.Amount }).ToList();
+                model.Charges = rec.ServiceCharges?
+                    .Select(c => new ServiceChargeVM
+                    {
+                        Description = c.Description,
+                        Amount = (decimal)c.Amount
+                    }).ToList() ?? new List<ServiceChargeVM>();
 
-                model.Expenses = rec.ServiceExpenses?.Select(e => new ServiceExpenseVM
-                { Description = e.Description, Amount = (decimal)e.Amount }).ToList();
+                model.Expenses = rec.ServiceExpenses?
+                    .Select(e => new ServiceExpenseVM
+                    {
+                        Description = e.Description,
+                        Amount = (decimal)e.Amount
+                    }).ToList() ?? new List<ServiceExpenseVM>();
 
                 var probs = rec.ServiceRecordUnits?
                     .Where(x => !string.IsNullOrWhiteSpace(x.ProblemFound))
-                    .Select(x => x.ProblemFound!.Trim()).Distinct().ToList() ?? new List<string>();
-                model.ProblemFound = probs.Any() ? string.Join(", ", probs) : null;
+                    .Select(x => x.ProblemFound!.Trim())
+                    .Distinct().ToList() ?? new List<string>();
+                model.ProblemFound = rec.ProblemFound;
+                //model.ProblemFound = probs.Any() ? string.Join(", ", probs) : null;
             }
 
             ViewBag.ServiceId = service.ServiceId;
@@ -368,6 +398,7 @@ namespace AirConServicingManagementSystem.Controllers
             record.TechnicianNote = model.TechnicianNote;
             record.PartsReplaced = model.PartsReplaced;
             record.ServiceType = model.ServiceType;
+            record.ProblemFound = model.ProblemFound;
 
             decimal parts = model.Parts?.Where(x => !string.IsNullOrWhiteSpace(x.PartName) && x.Quantity > 0 && x.UnitPrice >= 0).Sum(x => x.Quantity * x.UnitPrice) ?? 0m;
             decimal charges = model.Charges?.Where(x => !string.IsNullOrWhiteSpace(x.Description) && x.Amount > 0).Sum(x => x.Amount) ?? 0m;
@@ -383,7 +414,8 @@ namespace AirConServicingManagementSystem.Controllers
                         PartName = p.PartName.Trim(),
                         Qty = p.Quantity,
                         UnitPrice = p.UnitPrice,
-                        Total = p.Total
+                        //Total = p.Total
+                        Total = p.Quantity * p.UnitPrice
                     });
 
             if (model.Charges != null)
@@ -454,9 +486,11 @@ namespace AirConServicingManagementSystem.Controllers
             await _context.SaveChangesAsync();
             TempData["Success"] = isNew ? "Service Saved Successfully" : "Service Updated Successfully";
 
-            return isNew
-                ? RedirectToAction("Create", "Payment", new { serviceId = service.ServiceId })
-                : RedirectToAction("Complete", new { id = service.ServiceId });
+            //return isNew
+            //    ? RedirectToAction("Create", "Payment", new { serviceId = service.ServiceId })
+            //    : RedirectToAction("Complete", new { id = service.ServiceId });
+            return RedirectToAction("Create", "Payment", new { serviceId = service.ServiceId });
+
         }
 
         public Task<IActionResult> Edit(int id) => Complete(id);

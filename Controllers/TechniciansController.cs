@@ -1,23 +1,35 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using AirConServicingManagementSystem.Models;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using AirConServicingManagementSystem.Models;
-using System.Linq;
-using System.Threading.Tasks;
 using System;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace AirConServicingManagementSystem.Controllers
 {
     public class TechniciansController : Controller
     {
         private readonly DBContext _context;
+        private int GroupId => HttpContext.Session.GetInt32("TechnicianGroupId") ?? 0;
+        private int ShopId => HttpContext.Session.GetInt32("ShopId") ?? 0;
+
 
         public TechniciansController(DBContext context)
         {
             _context = context;
         }
 
+       
+        private IActionResult? Guard()
+        {
+            var role = HttpContext.Session.GetString("UserRole");
+            if (role != "TechnicianGroupAccount" || HttpContext.Session.GetInt32("TechnicianGroupId") == null)
+                return RedirectToAction("Login", "Login");
+            return null;
+        }
         // GET: Technicians
         public async Task<IActionResult> Index(string searchString, string statusFilter)
         {
@@ -206,33 +218,7 @@ namespace AirConServicingManagementSystem.Controllers
 
             return View(viewModel);
         }
-        // GET: Technicians/Edit/5
-        public async Task<IActionResult> Edit(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var technician = await _context.Technicians
-                .FirstOrDefaultAsync(t => t.TechnicianId == id && !t.IsDeleted);
-
-            if (technician == null) return NotFound();
-
-            var viewModel = new TechnicianViewModel
-            {
-                Id = technician.TechnicianId,
-                Name = technician.Name,
-                PhoneNumber = technician.PhoneNumber,
-                Email = technician.Email,
-                Address = technician.Address,
-                TechnicianRole = technician.TechnicianRole,
-                JoinDate = technician.JoinDate,
-                LeaveDate = technician.LeaveDate,
-                IsAvailable = technician.IsAvailable,
-                CreatedAt = technician.CreatedAt,
-                UpdatedAt = technician.UpdatedAt
-            };
-
-            return View(viewModel);
-        }
+       
 
         // POST: Technicians/Edit/5
         [HttpPost]
@@ -274,181 +260,80 @@ namespace AirConServicingManagementSystem.Controllers
             }
             return View(viewModel);
         }
-        #region Technician Profile
 
-
-        // GET: Technician Profile
         public async Task<IActionResult> Profile()
         {
-            var technicianId = HttpContext.Session.GetInt32("TechnicianId");
+            if (Guard() is { } r) return r;
 
-            if (technicianId == null)
+            int groupId = GroupId;
+            int shopId = ShopId;
+
+            var group = await _context.TechnicianGroups
+                .Include(g => g.Technicians)
+                .FirstOrDefaultAsync(g => g.GroupId == groupId && !g.IsDeleted);
+            if (group == null) return NotFound();
+
+            var vm = new TechnicianProfileVM
             {
-                return RedirectToAction("Login", "TechnicianLogin");
-            }
-
-
-            var technician = await _context.Technicians
-                .FirstOrDefaultAsync(t =>
-                    t.TechnicianId == technicianId &&
-                    t.IsDeleted == false);
-
-
-            if (technician == null)
-            {
-                return NotFound();
-            }
-
-
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u =>
-                    u.TechnicianId == technicianId &&
-                    u.IsDeleted == false);
-
-
-
-            var model = new TechnicianProfileVM
-            {
-                TechnicianId = technician.TechnicianId,
-
-                Username = user?.Username,
-
-                Name = technician.Name,
-
-                PhoneNumber = technician.PhoneNumber,
-
-                Address = technician.Address,
-
-                Email = technician.Email,
-
-                TechnicianRole = technician.TechnicianRole,
-
-                JoinDate = technician.JoinDate,
-
-                IsAvailable = technician.IsAvailable
+                GroupId = group.GroupId,
+                GroupName = group.GroupName,
+                ShopName = HttpContext.Session.GetString("ShopName") ?? "",
+                TotalMembers = group.Technicians.Count(t => !t.IsDeleted),
+                AvailableMembers = group.Technicians.Count(t => !t.IsDeleted && t.IsAvailable),
+                Members = group.Technicians.Where(t => !t.IsDeleted).ToList(),
+                CurrentDateTime = DateTime.Now,
+                CoverUrl = group.CoverUrl?.TrimStart('/'),
+                AvatarUrl = group.AvatarUrl?.TrimStart('/'),
+                Description = group.Description,
+                CreatedAt = group.CreatedAt
             };
 
-
-            return View(model);
+            return View(vm);
         }
 
-        // GET: Edit Profile
-        public async Task<IActionResult> EditProfile()
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateProfile(TechnicianProfileVM model, IFormFile? avatar, IFormFile? cover)
         {
-            var technicianId = HttpContext.Session.GetInt32("TechnicianId");
+            if (Guard() is { } r) return r;
 
-            if (technicianId == null)
+            var group = await _context.TechnicianGroups
+                .FirstOrDefaultAsync(g => g.GroupId == GroupId && !g.IsDeleted);
+            if (group == null) return NotFound();
+
+            group.GroupName = model.GroupName?.Trim() ?? group.GroupName;
+            group.Description = model.Description?.Trim();
+
+            var webRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+
+            if (avatar != null && avatar.Length > 0)
             {
-                return RedirectToAction("Login", "TechnicianLogin");
+                var ext = Path.GetExtension(avatar.FileName);
+                var name = $"avatar_{group.GroupId}_{Guid.NewGuid():N}{ext}";
+                var dir = Path.Combine(webRoot, "uploads", "avatars");
+                Directory.CreateDirectory(dir);
+                var path = Path.Combine(dir, name);
+                using var fs = System.IO.File.Create(path);
+                await avatar.CopyToAsync(fs);
+                group.AvatarUrl = $"uploads/avatars/{name}";
             }
 
-
-            var technician = await _context.Technicians
-                .FirstOrDefaultAsync(t =>
-                    t.TechnicianId == technicianId &&
-                    t.IsDeleted == false);
-
-
-            if (technician == null)
+            if (cover != null && cover.Length > 0)
             {
-                return NotFound();
+                var ext = Path.GetExtension(cover.FileName);
+                var name = $"cover_{group.GroupId}_{Guid.NewGuid():N}{ext}";
+                var dir = Path.Combine(webRoot, "uploads", "covers");
+                Directory.CreateDirectory(dir);
+                var path = Path.Combine(dir, name);
+                using var fs = System.IO.File.Create(path);
+                await cover.CopyToAsync(fs);
+                group.CoverUrl = $"uploads/covers/{name}";
             }
-
-
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u =>
-                    u.TechnicianId == technicianId &&
-                    u.IsDeleted == false);
-
-
-
-            var model = new TechnicianProfileVM
-            {
-                TechnicianId = technician.TechnicianId,
-
-                Username = user?.Username,
-
-                Name = technician.Name,
-
-                PhoneNumber = technician.PhoneNumber,
-
-                Address = technician.Address,
-
-                Email = technician.Email,
-
-                TechnicianRole = technician.TechnicianRole,
-
-                JoinDate = technician.JoinDate,
-
-                IsAvailable = technician.IsAvailable
-            };
-
-
-            return View(model);
-        }
-        // POST: Edit Profile
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> EditProfile(
-            TechnicianProfileVM model)
-        {
-
-            var technicianId = HttpContext.Session.GetInt32("TechnicianId");
-
-
-            if (technicianId == null)
-            {
-                return RedirectToAction("Login", "TechnicianLogin");
-            }
-
-
-
-            if (!ModelState.IsValid)
-            {
-                return View(model);
-            }
-
-
-
-            var technician = await _context.Technicians
-                .FirstOrDefaultAsync(t =>
-                    t.TechnicianId == technicianId &&
-                    t.IsDeleted == false);
-
-
-
-            if (technician == null)
-            {
-                return NotFound();
-            }
-
-
-
-            // Update only editable fields
-
-            technician.Name = model.Name;
-
-            technician.PhoneNumber = model.PhoneNumber;
-
-            technician.Address = model.Address;
-
-            technician.Email = model.Email;
-
-            technician.UpdatedAt = DateTime.Now;
-
-
-
-            _context.Technicians.Update(technician);
 
             await _context.SaveChangesAsync();
+            HttpContext.Session.SetString("TechnicianGroupAvatar", group.AvatarUrl ?? "");
+            HttpContext.Session.SetString("TechnicianGroupName", group.GroupName ?? "");
 
-
-
-            TempData["SuccessMessage"] =
-                "Profile updated successfully";
-
-
-
+            TempData["Success"] = "Profile updated.";
             return RedirectToAction(nameof(Profile));
         }
         private string ComputeSha256Hash(string rawData)
@@ -593,7 +478,6 @@ namespace AirConServicingManagementSystem.Controllers
             return View();
 
         }
-        #endregion
 
         // GET: Technicians/Delete/5
         public async Task<IActionResult> Delete(int? id)

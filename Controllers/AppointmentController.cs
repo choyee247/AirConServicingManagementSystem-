@@ -53,6 +53,8 @@ namespace AirConServicingManagementSystem.Controllers
                 .Include(a => a.CreatedByUser)
                 .Include(a => a.ServiceRequests)
                     .ThenInclude(s => s.ServiceRecords)
+                .Include(a => a.ServiceRequests)
+                    .ThenInclude(s => s.AirConUnits)
                 .Where(a => a.ShopId == CurrentShopId
                     && a.ScheduledDate >= from
                     && a.ScheduledDate < to);
@@ -177,8 +179,7 @@ namespace AirConServicingManagementSystem.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (appt.GroupId == null)
-                appt.GroupId = groupId.Value;
+            if (appt.GroupId == null) appt.GroupId = groupId.Value;
 
             var selected = (technicianIds ?? Array.Empty<int>())
                 .Where(id => id > 0).Distinct().ToList();
@@ -207,36 +208,6 @@ namespace AirConServicingManagementSystem.Controllers
 
             appt.Status = "Assigned";
             appt.TechnicianId = primaryTechId > 0 ? primaryTechId : appt.TechnicianId;
-
-            var serviceRequest = await _context.ServiceRequests
-                .FirstOrDefaultAsync(x => x.AppointmentId == appointmentId);
-
-            if (serviceRequest == null)
-            {
-                serviceRequest = new ServiceRequest
-                {
-                    AppointmentId = appointmentId,
-                    CustomerId = appt.CustomerId,
-                    TechnicianId = primaryTechId > 0 ? primaryTechId : null,
-                    Location = appt.Location,
-                    Notes = appt.Notes,
-                    ServiceType = "Normal",
-                    Status = "Assigned",
-                    PaymentStatus = "Unpaid",
-                    RequestedAt = DateTime.Now
-                };
-                _context.ServiceRequests.Add(serviceRequest);
-            }
-            else
-            {
-                serviceRequest.CustomerId = appt.CustomerId;
-                serviceRequest.TechnicianId = primaryTechId > 0 ? primaryTechId : serviceRequest.TechnicianId;
-                serviceRequest.Location = appt.Location;
-                serviceRequest.Notes = appt.Notes;
-                serviceRequest.Status = "Assigned";
-                if (string.IsNullOrWhiteSpace(serviceRequest.ServiceType))
-                    serviceRequest.ServiceType = "Normal";
-            }
 
             await _context.SaveChangesAsync();
 

@@ -16,31 +16,25 @@
     }
 
     .ac-top {
-        display: flex;
-        align-items: center;
-        gap: .4rem;
-        margin-bottom: .6rem;
+        margin-bottom: .6rem
     }
 
     .ac-back {
         display: inline-flex;
         align-items: center;
         gap: .3rem;
-        background: #fff;
-        color: #2c8c99;
-        border: 1px solid #d6e6e9;
-        border-radius: 8px;
-        padding: .3rem .6rem;
-        font-size: .72rem;
+        background: transparent;
+        color: #4a7a84;
+        border: none;
+        padding: .3rem 0;
+        font-size: .75rem;
         font-weight: 600;
         text-decoration: none;
-        transition: .2s;
+        transition: .2s
     }
 
         .ac-back:hover {
-            background: #2c8c99;
-            color: #fff;
-            border-color: #2c8c99;
+            color: #265b64
         }
 
     .ac-card {
@@ -51,8 +45,8 @@
     }
 
     .ac-head {
-        background: #2c8c99;
-        color: #fff;
+       /*  background: #2c8c99; */
+        color: #000;
         padding: .7rem 1rem;
         display: flex;
         align-items: center;
@@ -69,7 +63,7 @@
         }
 
     .ac-body {
-        padding: .9rem 1rem;
+        padding: .2rem 1rem;
     }
 
     .ac-counts {
@@ -261,8 +255,8 @@
         border: none;
         border-radius: 9px;
         padding: .5rem;
-        font-size: .8rem;
-        font-weight: 600;
+        font-size: .7rem;
+        font-weight: 500;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -276,7 +270,7 @@
 
     @@media (max-width: 576px) {
         .ac-body {
-            padding: .8rem;
+            padding: .2rem;
         }
 
         .ac-item .row > [class*="col-"] {
@@ -285,7 +279,7 @@
         }
 
         .btn-save {
-            font-size: .75rem;
+            font-size: .7rem;
             padding: .45rem;
         }
     }
@@ -293,23 +287,23 @@
 
 <div class="ac-wrap">
     <div class="ac-top">
-        <a asp-controller="Appointment" asp-action="Index" class="ac-back"><i class="fas fa-arrow-left"></i> Back</a>
+        <a asp-controller="Appointment" asp-action="Index" class="ac-back"><i class="fas fa-arrow-left"></i> နောက်သို့</a>
     </div>
 
     @await Html.PartialAsync("_ServiceProgress", 2)
 
     <div class="ac-card">
         <div class="ac-head">
-            <i class="fas fa-snowflake"></i>
+           @*  <i class="fas fa-snowflake"></i> *@
             <div>
-                <div class="s">Enter AC details to continue service</div>
+                <div class="s">A/C အချက်အလက်များ ဖြည့်သွင်းပါ</div>
             </div>
         </div>
 
         <div class="ac-body">
             <div class="ac-counts">
                 <span class="c1">New: <span id="newCount">0</span></span>
-                <span class="c2">Existing: <span id="existingCount">0</span></span>
+                <span class="c2">Service: <span id="existingCount">0</span></span>
                 <span class="c3">Total: <span id="totalCount">0</span></span>
             </div>
 
@@ -434,7 +428,7 @@
                 </div>
 
                 <button type="submit" class="btn-save">
-                    <i class="fas fa-save"></i>@(isEdit ? "Update AirCon" : "Save All AirCon")
+                    <i class="fas fa-save"></i>@(isEdit ? "ပြင်ဆင်မည်" : "သိမ်းဆည်းမည်")
                 </button>
             </form>
         </div>

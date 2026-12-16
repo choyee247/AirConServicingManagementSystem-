@@ -6,6 +6,7 @@
     var groupName = HttpContextAccessor.HttpContext?.Session.GetString("TechnicianGroupName") ?? "";
     var shopName = HttpContextAccessor.HttpContext?.Session.GetString("ShopName") ?? "";
     var initial = string.IsNullOrEmpty(groupName) ? "?" : groupName.Substring(0, 1).ToUpper();
+    var avatarUrl = HttpContextAccessor.HttpContext?.Session.GetString("TechnicianGroupAvatar") ?? "";
 }
 
 <!DOCTYPE html>
@@ -146,6 +147,7 @@
             margin-left: auto;
             transition: .3s;
             font-size: 9px;
+            pointer-events: none;
         }
 
         .has-submenu.open .submenu-icon {
@@ -180,28 +182,9 @@
             gap: 6px;
         }
 
-            .header h7 {
-                margin: 0;
-                font-size: .88rem;
-                font-weight: 600;
-            }
-
-        .group-badge {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            padding: 3px 10px;
-            background: linear-gradient(135deg, var(--primary), var(--dark));
-            color: #fff;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 500;
-        }
-
         .card-box {
             padding: 8px;
             border-radius: 12px;
-          /*   box-shadow: 0 3px 12px rgba(0,0,0,.04); */
         }
 
         .header-right {
@@ -227,14 +210,6 @@
             font-size: 11px;
             color: #6a7f92;
         }
-
-            .footer-content .brand {
-                display: flex;
-                align-items: center;
-                gap: 5px;
-                font-weight: 500;
-                color: #2c8c99;
-            }
 
             .footer-content .copyright {
                 display: flex;
@@ -355,6 +330,13 @@
             font-size: .72rem;
         }
 
+            .avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                border-radius: 50%;
+            }
+
         .user-info .fw-bold {
             font-size: .72rem;
             font-weight: 500;
@@ -404,6 +386,36 @@
             }
         }
 
+        .tp-tabs {
+            display: flex;
+            gap: .1rem;
+            padding: 0 .8rem;
+            border-top: 1px solid #e4e6eb;
+            margin-top: .4rem;
+            overflow-x: auto;
+            background: #fff;
+        }
+
+        .tp-tab {
+            padding: .5rem .6rem;
+            font-weight: 500;
+            font-size: .72rem;
+            color: #6b7c85;
+            text-decoration: none;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+        }
+
+            .tp-tab:hover {
+                background: #f2f2f2;
+                color: #1c1e21;
+            }
+
+            .tp-tab.active {
+                color: #2c8c99;
+                border-bottom-color: #2c8c99;
+            }
+
         .notification-dropdown {
             width: 300px;
             max-height: 400px;
@@ -428,64 +440,35 @@
 
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <div class="logo">
-                <i class="fas fa-users-cog"></i>
-                <span>@(string.IsNullOrEmpty(groupName) ? "Technician" : groupName)</span>
-            </div>
+            <div class="logo"><i class="fas fa-users-cog"></i></div>
             <button class="toggle-btn" id="toggleBtn"><i class="fas fa-bars"></i></button>
         </div>
 
         <ul class="nav-menu">
             <li>
-                <a asp-controller="TechnicianService" asp-action="Dashboard" class="nav-link">
-                    <i class="fas fa-home"></i>
-                    <span class="link-text">Dashboard</span>
-                </a>
-            </li>
-            <li>
                 <a asp-controller="Appointment" asp-action="Index" class="nav-link">
                     <i class="fas fa-calendar-check"></i>
-                    <span class="link-text">My Jobs</span>
+                    <span class="link-text">အလုပ်များ</span>
                 </a>
             </li>
             <li>
                 <a asp-controller="TechnicianService" asp-action="TeamMembers" class="nav-link">
                     <i class="fas fa-user-friends"></i>
-                    <span class="link-text">Team Members</span>
+                    <span class="link-text">အဖွဲ့ဝင်များ</span>
                 </a>
             </li>
-            @* <li class="has-submenu">
-                <a class="submenu-toggle">
-                    <i class="fas fa-users"></i>
-                    <span class="link-text">My Team</span>
-                    <i class="fas fa-chevron-down submenu-icon"></i>
+            <li>
+                <a asp-controller="TechnicianService" asp-action="Overview" class="nav-link">
+                    <i class="fas fa-home"></i>
+                    <span class="link-text">အသေးစိတ်</span>
                 </a>
-                <ul class="submenu">
-                    <li>
-                        <a asp-controller="TechnicianService" asp-action="TeamMembers">
-                            <i class="fas fa-user-friends"></i>
-                            <span class="link-text">Team Members</span>
-                        </a>
-                    </li>
-                </ul>
-            </li> *@
-
-           
-
-           @*  <li>
-                <a asp-controller="TechnicianService" asp-action="Profile" class="nav-link">
-                    <i class="fas fa-user-gear"></i>
-                    <span class="link-text">My Profile</span>
-                </a>
-            </li> *@
+            </li>
         </ul>
     </div>
 
     <div class="main">
         <div class="header">
             <button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
-
-            @* <h7 class="mb-0 page-title">@ViewData["Title"]</h7> *@
 
             <div class="header-right">
                 <div class="dropdown me-2">
@@ -498,7 +481,7 @@
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <a class="dropdown-item text-center text-primary" asp-controller="Notification" asp-action="Index">
-                                <i class="fas fa-list me-2"></i> View All Notifications
+                                <i class="fas fa-list me-2"></i> အသေးစိတ်ကြည့်ရန်
                             </a>
                         </li>
                     </ul>
@@ -506,9 +489,16 @@
 
                 <div class="dropdown">
                     <button type="button" class="user-box dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                        <div class="avatar">@initial</div>
-                        <div class="user-info d-none d-sm-block">
-                           @*  <div class="fw-bold">@groupName</div> *@
+                        <div class="avatar">
+                            @if (!string.IsNullOrEmpty(avatarUrl))
+                            {
+                                <img src="@Url.Content("~/" + avatarUrl)" alt="avatar" />
+                            }
+                            else
+                            {
+                                @initial
+                            }
+                        </div>                        <div class="user-info d-none d-sm-block">
                             <small class="text-muted">@username</small>
                         </div>
                         <i class="fas fa-chevron-down user-arrow"></i>
@@ -516,16 +506,16 @@
 
                     <ul class="dropdown-menu dropdown-menu-end user-dropdown">
                         <li>
-                            <a asp-controller="TechnicianService" asp-action="Profile" class="dropdown-item">
+                            <a asp-controller="Technicians" asp-action="Profile" class="dropdown-item">
                                 <i class="fas fa-user-circle"></i>
-                                <span>Profile</span>
+                                <span>ပရိုဖိုင်</span>
                             </a>
                         </li>
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <a asp-controller="Login" asp-action="Logout" class="dropdown-item logout-item">
                                 <i class="fas fa-sign-out-alt"></i>
-                                <span>Logout</span>
+                                <span>ထွက်မည်</span>
                             </a>
                         </li>
                     </ul>
@@ -541,10 +531,6 @@
 
         <footer class="footer">
             <div class="footer-content">
-                <div class="brand">
-                    <i class="fas fa-snowflake"></i>
-                    <span>AirCon Servicing Management System</span>
-                </div>
                 <div class="copyright">
                     <i class="fas fa-code"></i>
                     <span>Developed by <a href="#" target="_blank">D.I.S Technology Co., Ltd.</a></span>
@@ -558,9 +544,11 @@
     </div>
 
     <script>
-        document.querySelectorAll('.submenu-toggle').forEach(menu => {
-            menu.addEventListener('click', function () {
-                this.closest('.has-submenu').classList.toggle('open');
+        document.querySelectorAll('.submenu-toggle').forEach(el => {
+            el.addEventListener('click', e => {
+                e.preventDefault();
+                e.stopPropagation();
+                el.closest('.has-submenu').classList.toggle('open');
             });
         });
 
@@ -595,7 +583,7 @@
                 .then(data => {
                     let html = "";
                     if (data.length == 0) {
-                        html = `<li><span class="dropdown-item text-muted">No Notification</span></li>`;
+                        html = `<li><span class="dropdown-item text-muted">မရှိပါ</span></li>`;
                     } else {
                         data.forEach(x => {
                             html += `<li><a class="dropdown-item ${x.isRead ? '' : 'fw-bold'}" href="/Notification/Read?id=${x.id}">
@@ -607,7 +595,7 @@
                     document.getElementById("notificationList").innerHTML = html + `
                         <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item text-center text-primary" href="/Notification/Index">
-                            <i class="fas fa-list me-2"></i> View All Notifications</a></li>`;
+                            <i class="fas fa-list me-2"></i> အသေးစိတ်ကြည့်ရန်</a></li>`;
                 });
         }
 

@@ -1,484 +1,750 @@
 ﻿@{
-    ViewData["Title"] = "My Jobs";
+    ViewData["Title"] = "ကျွန်ုပ်၏အလုပ်များ";
     Layout = "~/Views/Shared/_TechnicianLayout.cshtml";
     var list = Model as List<AirConServicingManagementSystem.Models.Appointment> ?? new();
     var members = ViewBag.Members as List<AirConServicingManagementSystem.Models.Technician> ?? new();
     var today = DateTime.Today;
     var yesterday = today.AddDays(-1);
     var tomorrow = today.AddDays(1);
+    var paymentMap = ViewBag.PaymentMap as Dictionary<int, int> ?? new();
 
-    var paymentMap = ViewBag.PaymentMap as Dictionary<int, int> ?? new Dictionary<int, int>();
+    bool IsOpen(AirConServicingManagementSystem.Models.Appointment a) =>
+        a.Status is "Assigned" or "In Progress" ||
+        (a.Status == "Completed" && a.ServiceRequests?.FirstOrDefault()?.PaymentStatus != "Paid");
 
-    bool IsOpen(AirConServicingManagementSystem.Models.Appointment a)
-    {
-        if (a.Status != "Assigned" && a.Status != "In Progress" && a.Status != "Completed")
-            return false;
-        if (a.Status == "Completed")
-        {
-            var svc = a.ServiceRequests?.FirstOrDefault();
-            return svc != null && svc.PaymentStatus != "Paid";
-        }
-        return true;
-    }
-
-    var todayJobs = list
-        .Where(a => a.ScheduledDate.Date == today || (a.ScheduledDate.Date < today && IsOpen(a)))
-        .OrderBy(a => a.ScheduledDate)
-        .ToList();
-
+    var todayJobs = list.Where(a => a.ScheduledDate.Date == today || (a.ScheduledDate.Date < today && IsOpen(a))).OrderBy(a => a.ScheduledDate).ToList();
     var tomorrowJobs = list.Where(a => a.ScheduledDate.Date == tomorrow).OrderBy(a => a.ScheduledDate).ToList();
     var yesterdayJobs = list.Where(a => a.ScheduledDate.Date == yesterday && !todayJobs.Contains(a)).OrderBy(a => a.ScheduledDate).ToList();
+
+    string Color(string s) => s switch { "Completed" => "#22c55e", "Pending" => "#f59e0b", "In Progress" => "#3b82f6", "Assigned" => "#14b8a6", "Cancelled" => "#ef4444", _ => "#94a3b8" };
+
+    bool CanDecide(AirConServicingManagementSystem.Models.Appointment a) =>
+     a.Status == "Pending" || (a.Status == "Assigned" && a.GroupId == null);
+
+    bool CanStart(AirConServicingManagementSystem.Models.Appointment a, AirConServicingManagementSystem.Models.ServiceRequest? svc) =>
+        a.Status == "Assigned" && svc == null;
+
+    bool HasAc(AirConServicingManagementSystem.Models.ServiceRequest? svc) =>
+     svc != null && (svc.AirConUnits?.Any() ?? false);
+
+    bool CanAddAc(AirConServicingManagementSystem.Models.Appointment a, AirConServicingManagementSystem.Models.ServiceRequest? svc) =>
+        a.Status is "Assigned" or "In Progress" && svc != null && svc.Status != "Completed" && !HasAc(svc);
+
+    bool CanComplete(AirConServicingManagementSystem.Models.Appointment a, AirConServicingManagementSystem.Models.ServiceRequest? svc) =>
+     svc != null && svc.Status != "Completed" && HasAc(svc);
+
+    bool CanPay(AirConServicingManagementSystem.Models.Appointment a, AirConServicingManagementSystem.Models.ServiceRequest? svc) =>
+        a.Status == "Completed" && svc != null && svc.Status == "Completed";
 }
 <style>
     .mj-wrap {
-        font-size: .78rem;
+        font-size: .82rem;
+        --g: #14b8a6;
+        --gd: #0d9488;
+        --r: 14px
     }
 
-    .mj-head {
+    .mj-tabs {
         display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: .6rem;
-    }
-
-        .mj-head h6 {
-            margin: 0;
-            font-size: .9rem;
-            font-weight: 700;
-            color: #1a6b77;
-        }
-
-        .mj-head .badge {
-            background: #e0f2f4;
-            color: #1a6b77;
-            font-size: .7rem;
-            padding: .3rem .6rem;
-        }
-
-    .mj-section-title {
-        display: flex;
-        align-items: center;
-        gap: .35rem;
-        font-weight: 700;
-        font-size: .78rem;
-        margin: .8rem 0 .4rem;
-    }
-
-        .mj-section-title .badge {
-            font-size: .65rem;
-            padding: .15rem .45rem;
-        }
-
-    .mj-card {
-        border-radius: 10px;
-        border-left: 3px solid;
+        gap: .25rem;
         background: #fff;
-        box-shadow: 0 1px 3px rgba(0,0,0,.05);
-        padding: .55rem .65rem;
-        height: 100%;
+        border-radius: 12px;
+        padding: .3rem;
+        margin-bottom: .75rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,.05);
+        overflow-x: auto;
+        scrollbar-width: none
     }
 
-        .mj-card .phone {
+        .mj-tabs::-webkit-scrollbar {
+            display: none
+        }
+
+    .mj-tab {
+        flex: 1;
+        min-width: 92px;
+        text-align: center;
+        padding: .55rem .5rem;
+        border-radius: 9px;
+        font-weight: 500;
+        font-size: .76rem;
+        color: #64748b;
+        text-decoration: none;
+        transition: .2s;
+        white-space: nowrap
+    }
+
+        .mj-tab i {
+            margin-right: .3rem;
+            font-size: .72rem
+        }
+
+        .mj-tab.active {
+            background: linear-gradient(135deg,var(--g),var(--gd));
+            color: #fff;
+            box-shadow: 0 3px 10px rgba(20,184,166,.3)
+        }
+
+        .mj-tab:not(.active):hover {
+            background: #f1f5f9;
+            color: #334155
+        }
+
+    .mj-daybar {
+        display: inline-flex;
+        gap: .15rem;
+        padding: .2rem;
+        border-radius: 999px;
+        background: #fe44;
+        margin-bottom: .8rem
+    }
+
+    .mj-daybtn {
+        display: inline-flex;
+        align-items: center;
+        gap: .28rem;
+        padding: .32rem .65rem;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        font-weight: 500;
+        font-size: .7rem;
+        color: #64748b;
+        cursor: pointer;
+        transition: .18s;
+        white-space: nowrap
+    }
+
+        .mj-daybtn i {
+            font-size: .62rem
+        }
+
+        .mj-daybtn .cnt {
+            font-style: normal;
+            font-size: .58rem;
             font-weight: 700;
-            font-size: .82rem;
-            color: #1c1e21;
-        }
-
-        .mj-card .addr {
-            font-size: .7rem;
-            color: #6b7c85;
-            margin-top: .15rem;
-            line-height: 1.3;
-        }
-
-        .mj-card .row2 {
-            display: flex;
-            justify-content: space-between;
+            min-width: 15px;
+            height: 15px;
+            padding: 0 .22rem;
+            border-radius: 999px;
+            display: inline-flex;
             align-items: center;
-            margin-top: .45rem;
-            padding-top: .4rem;
-            border-top: 1px solid #eef2f4;
-            gap: .3rem;
+            justify-content: center;
+            background: #e2e8f0;
+            color: #64748b
         }
 
-        .mj-card .time {
-            font-size: .68rem;
-            color: #6b7c85;
+        .mj-daybtn.active {
+            background: #fff;
+            color: var(--gd);
+            box-shadow: 0 1px 4px rgba(0,0,0,.1)
         }
 
-        .mj-card .actions {
-            display: flex;
-            gap: .25rem;
-        }
-
-            .mj-card .actions .btn, .mj-card .actions .badge {
-                font-size: .65rem;
-                padding: .2rem .45rem;
+            .mj-daybtn.active .cnt {
+                background: var(--g);
+                color: #fff
             }
 
-    .mj-card-wrap.is-declined .mj-card {
-        opacity: .45;
-        filter: grayscale(100%);
-        pointer-events: none;
+        .mj-daybtn:not(.active):hover {
+            color: #334155
+        }
+
+
+    .mj-pane {
+        display: none
     }
 
-    .mj-list {
-        border-radius: 10px;
+        .mj-pane.show {
+            display: block
+        }
+
+    .mj-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill,minmax(260px,1fr));
+        gap: .65rem
+    }
+
+    .mj-card {
         background: #fff;
-        box-shadow: 0 1px 2px rgba(0,0,0,.04);
-        overflow: hidden;
+        border-radius: var(--r);
+        padding: .75rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,.05);
+        border-left: 4px solid;
+        display: flex;
+        flex-direction: column;
+        gap: .5rem;
+        transition: .2s
     }
 
-    .mj-item {
+        .mj-card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,.09);
+            transform: translateY(-1px)
+        }
+
+        .mj-card.declined {
+            opacity: .45;
+            filter: grayscale(.8);
+            pointer-events: none
+        }
+
+    .mj-row {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        font-size: .78rem;
+        color: #334155;
+        font-weight: 500
+    }
+
+        .mj-row i {
+            width: 16px;
+            text-align: center;
+            color: var(--g);
+            font-size: .72rem
+        }
+
+        .mj-row.addr {
+            font-weight: 400;
+            color: #64748b;
+            font-size: .72rem;
+            line-height: 1.35;
+            word-break: break-word
+        }
+
+    .mj-foot {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: .5rem;
-        padding: .45rem .65rem;
-        border-bottom: 1px solid #f2f5f7;
-        font-size: .72rem;
+        gap: .4rem;
+        padding-top: .55rem;
+        border-top: 1px dashed #e2e8f0
     }
 
-        .mj-item:last-child {
-            border-bottom: none;
+    .mj-time {
+        font-size: .7rem;
+        color: #64748b;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: .3rem
+    }
+
+        .mj-time .late {
+            background: #fef3c7;
+            color: #b45309;
+            padding: .1rem .35rem;
+            border-radius: 5px;
+            font-size: .62rem;
+            font-weight: 500
         }
 
-        .mj-item .l {
+    .mj-act {
+        display: flex;
+        gap: .3rem;
+        flex-wrap: wrap;
+        align-items: center
+    }
+
+    .mj-btn {
+        font-size: .7rem;
+        font-weight: 500;
+        height: 30px;
+        min-width: 78px;
+        padding: 0 .7rem;
+        border-radius: 8px;
+        border: 0;
+        cursor: pointer;
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .25rem;
+        text-decoration: none;
+        transition: .15s;
+        white-space: nowrap
+    }
+
+        .mj-btn i {
+            font-size: .68rem
+        }
+
+        .mj-btn:active {
+            transform: scale(.96)
+        }
+
+        .mj-btn.g {
+            background: #5ec98a
+        }
+
+        .mj-btn.b {
+            background: #5a9fd6
+        }
+
+        .mj-btn.t {
+            background: #5cc4b8
+        }
+
+        .mj-btn.r {
+            background: #e07070
+        }
+
+        .mj-btn.d {
+            background: #a8b2bd
+        }
+
+        .mj-btn.btn-start {
+            background: #5a9fd6
+        }
+
+        .mj-btn.btn-cost {
+            background: #9b7fd4
+        }
+
+        .mj-btn.btn-addac {
+            background: #1cc49a
+        }
+
+    .mj-list {
+        background: #fff;
+        border-radius: var(--r);
+        box-shadow: 0 2px 10px rgba(0,0,0,.05);
+        overflow: hidden
+    }
+
+    .mj-it {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: .6rem;
+        padding: .6rem .75rem;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: .74rem
+    }
+
+        .mj-it:last-child {
+            border-bottom: 0
+        }
+
+        .mj-it .l {
             min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: .15rem
         }
 
-        .mj-item .phone {
-            font-weight: 600;
-            font-size: .75rem;
-            color: #1c1e21;
+        .mj-it .p {
+            font-weight: 500;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: .35rem
         }
 
-        .mj-item .addr {
-            font-size: .66rem;
-            color: #6b7c85;
+            .mj-it .p i {
+                font-size: .68rem;
+                color: var(--g)
+            }
+
+        .mj-it .a {
+            color: #64748b;
+            font-size: .68rem;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            max-width: 220px;
+            max-width: 230px
         }
 
-        .mj-item .time {
-            font-size: .66rem;
-            color: #6b7c85;
+        .mj-it .tm {
+            font-size: .68rem;
+            color: #64748b;
+            font-weight: 500;
             white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: .3rem
         }
 
     .mj-empty {
-        padding: .6rem .65rem;
+        padding: 1.1rem;
         text-align: center;
-        font-size: .7rem;
-        color: #95a5a6;
+        color: #94a3b8;
+        font-size: .74rem
     }
 
-    .assign-members {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .35rem;
-        justify-content: center;
-    }
-
-    .assign-member {
-        cursor: pointer;
-        margin: 0;
-    }
-
-        .assign-member input[type="checkbox"] {
-            display: none;
+        .mj-empty i {
+            display: block;
+            font-size: 1.3rem;
+            margin-bottom: .35rem;
+            opacity: .5
         }
 
-    .am-box {
+    .as-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .4rem;
+        justify-content: center
+    }
+
+    .as-item {
+        cursor: pointer;
+        margin: 0
+    }
+
+        .as-item input {
+            display: none
+        }
+
+    .as-box {
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: .2rem;
-        padding: .35rem .5rem;
-        min-width: 58px;
-        border: 2px solid #e4e6eb;
-        border-radius: 9px;
-        transition: .2s;
-        background: #fff;
+        padding: .4rem .5rem;
+        min-width: 60px;
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        transition: .18s;
+        background: #fff
     }
 
-    .am-av {
-        width: 26px;
-        height: 26px;
+    .as-av {
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
-        background: #e0f2f4;
-        color: #1a6b77;
+        background: #ccfbf1;
+        color: var(--gd);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-weight: 700;
-        font-size: .7rem;
+        font-weight: 500;
+        font-size: .72rem
     }
 
-    .am-name {
+    .as-nm {
         font-size: .65rem;
-        font-weight: 600;
-        color: #24323d;
+        font-weight: 500;
+        color: #334155;
         text-align: center;
-        line-height: 1.2;
+        line-height: 1.15
     }
 
-    .assign-member input:checked + .am-box {
-        border-color: #27ae60;
-        background: #eafaf1;
-        box-shadow: 0 0 0 2px rgba(39,174,96,.15);
+    .as-item input:checked + .as-box {
+        border-color: #22c55e;
+        background: #f0fdf4;
+        box-shadow: 0 0 0 2px rgba(34,197,94,.15)
     }
 
-        .assign-member input:checked + .am-box .am-av {
-            background: #27ae60;
-            color: #fff;
+        .as-item input:checked + .as-box .as-av {
+            background: #22c55e;
+            color: #fff
         }
 
-    .am-box:hover {
-        border-color: #2c8c99;
+    .modal-content {
+        border: 0;
+        border-radius: 16px;
+        box-shadow: 0 20px 50px rgba(0,0,0,.2)
+    }
+
+    .modal-header {
+        border: 0;
+        padding: .85rem 1rem .5rem
+    }
+
+    .modal-title {
+        font-size: .86rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: .4rem
+    }
+
+    .modal-body {
+        padding: .5rem 1rem
+    }
+
+    .modal-footer {
+        border: 0;
+        padding: .6rem 1rem 1rem;
+        gap: .4rem
+    }
+
+        .modal-footer .btn {
+            font-size: .74rem;
+            font-weight: 500;
+            height: 34px;
+            min-width: 88px;
+            padding: 0 .9rem;
+            border-radius: 9px;
+            border: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .3rem
+        }
+
+    .btn-close {
+        font-size: .65rem
+    }
+
+    @@media(max-width:576px) {
+        .mj-wrap {
+            font-size: .78rem
+        }
+
+        .mj-tab {
+            font-size: .7rem;
+            padding: .5rem .35rem;
+            min-width: 78px
+        }
+
+            .mj-tab i {
+                margin-right: .2rem
+            }
+
+        .mj-daybtn {
+            font-size: .64rem;
+            padding: .28rem .5rem
+        }
+
+        .mj-grid {
+            grid-template-columns: 1fr;
+            gap: .55rem
+        }
+
+        .mj-card {
+            padding: .65rem
+        }
+
+        .mj-it .a {
+            max-width: 150px
+        }
+
+        .mj-btn {
+            font-size: .66rem;
+            height: 28px;
+            min-width: 72px;
+            padding: 0 .55rem
+        }
+
+        .modal-footer .btn {
+            height: 32px;
+            min-width: 80px;
+            font-size: .72rem
+        }
     }
 </style>
 
 <div class="mj-wrap">
-
-    <div class="mj-section-title" style="color:#2c8c99;">
-        <i class="fas fa-sun"></i> Today
-        <span class="badge rounded-pill" style="background:#2c8c99;">@todayJobs.Count</span>
+    <div class="mj-tabs">
+        <a class="mj-tab active" asp-controller="Appointment" asp-action="Index"><i class="fas fa-calendar-check"></i>အလုပ်များ</a>
+        <a class="mj-tab" asp-controller="TechnicianService" asp-action="TeamMembers"><i class="fas fa-users"></i>အဖွဲ့ဝင်များ</a>
+        <a class="mj-tab" asp-controller="TechnicianService" asp-action="Overview"><i class="fas fa-house"></i>အသေးစိတ်</a>
     </div>
 
-    @if (todayJobs.Any())
-    {
-        <div class="row g-2">
-            @foreach (var a in todayJobs)
+    <div class="mj-daybar">
+        <button type="button" class="mj-daybtn" data-day="yesterday">
+            <i class="fas fa-history"></i><span>မနေ့က</span><em class="cnt">@yesterdayJobs.Count</em>
+        </button>
+        <button type="button" class="mj-daybtn active" data-day="today">
+            <i class="fas fa-sun"></i><span>ယနေ့</span><em class="cnt">@todayJobs.Count</em>
+        </button>
+        <button type="button" class="mj-daybtn" data-day="tomorrow">
+            <i class="fas fa-calendar-day"></i><span>မနက်ဖြန်</span><em class="cnt">@tomorrowJobs.Count</em>
+        </button>
+    </div>
+
+    <div class="mj-pane" id="pane_yesterday">
+        <div class="mj-list">
+            @if (yesterdayJobs.Any())
             {
-                bool declined = a.Status == "Cancelled" || (a.Status == "Pending" && a.GroupId == null);
-                bool accepted = a.Status == "Assigned" || a.Status == "In Progress" || a.Status == "Completed";
-                string cls = a.Status == "Completed" ? "#27ae60" : a.Status == "Pending" ? "#f39c12" : a.Status == "In Progress" ? "#2980b9" : a.Status == "Assigned" ? "#2c8c99" : a.Status == "Cancelled" ? "#dc3545" : "#95a5a6";
-                <div class="col-12 col-sm-6 col-lg-4 mj-card-wrap @(declined ? "is-declined" : "")" id="jobWrap_@a.AppointmentId">
-                    <div class="mj-card" style="border-left-color:@cls;">
-                        <div class="phone"><i class="fas fa-phone me-1" style="color:#2c8c99;"></i>@(a.Customer?.Phone ?? "—")</div>
-                        <div class="addr"><i class="fas fa-map-marker-alt me-1" style="color:#2c8c99;"></i>@(string.IsNullOrWhiteSpace(a.Customer?.Address) ? "—" : a.Customer.Address)</div>
-                        <div class="row2">
-                            <span class="time">
-                                <i class="fas fa-clock me-1"></i>@a.ScheduledDate.ToString("hh:mm tt")
+                foreach (var a in yesterdayJobs)
+                {
+                    <div class="mj-it">
+                        <div class="l">
+                            <div class="p"><i class="fas fa-phone" style="color:#94a3b8"></i>@(a.Customer?.Phone ?? "—")</div>
+                            <div class="a"><i class="fas fa-map-marker-alt me-1"></i>@(string.IsNullOrWhiteSpace(a.Customer?.Address) ? "—" : a.Customer.Address)</div>
+                        </div>
+                        <span class="tm"><i class="fas fa-clock"></i>@a.ScheduledDate.ToString("hh:mm tt")</span>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="mj-empty"><i class="fas fa-inbox"></i>မနေ့က အလုပ်မရှိပါ</div>
+            }
+        </div>
+    </div>
+
+    <div class="mj-pane show" id="pane_today">
+        @if (todayJobs.Any())
+        {
+            <div class="mj-grid">
+                @foreach (var a in todayJobs)
+                {
+                    bool declined = a.Status == "Cancelled";
+                    bool canDecide = CanDecide(a);
+                    var c = Color(a.Status);
+                    var svc = a.ServiceRequests?.FirstOrDefault();
+                    <div class="mj-card @(declined ? "declined" : "")" id="jobWrap_@a.AppointmentId" style="border-left-color:@c">
+                        <div class="mj-row"><i class="fas fa-phone"></i>@(a.Customer?.Phone ?? "—")</div>
+                        <div class="mj-row addr"><i class="fas fa-map-marker-alt"></i>@(string.IsNullOrWhiteSpace(a.Customer?.Address) ? "—" : a.Customer.Address)</div>
+                        <div class="mj-foot">
+                            <span class="mj-time">
+                                <i class="fas fa-clock"></i>@a.ScheduledDate.ToString("hh:mm tt")
                                 @if (a.ScheduledDate.Date < today)
                                 {
-                                    <span class="badge ms-1" style="background:#f39c12; font-size:.6rem;">
-                                        <i class="fas fa-clock-rotate-left me-1"></i>@a.ScheduledDate.ToString("dd MMM")
-                                    </span>
+                                    <span class="late">@a.ScheduledDate.ToString("dd MMM")</span>
                                 }
                             </span>
-                            <div class="actions">
-                                @if (accepted)
+                            <div class="mj-act">
+                                @if (declined)
                                 {
-                                    var svc = a.ServiceRequests?.FirstOrDefault();
-                                    if (svc != null)
+                                    <span class="mj-btn d"><i class="fas fa-ban"></i>ငြင်းပယ်</span>
+                                }
+                                else if (canDecide)
+                                {
+                                    <button type="button" class="mj-btn g" data-bs-toggle="modal" data-bs-target="#am_@a.AppointmentId"><i class="fas fa-check"></i>လက်ခံ</button>
+                                    <button type="button" class="mj-btn r" data-bs-toggle="modal" data-bs-target="#dm_@a.AppointmentId"><i class="fas fa-times"></i>ငြင်းပယ်</button>
+                                }
+                                else if (CanStart(a, svc))
+                                {
+                                    <a asp-controller="ServiceRequest" asp-action="Create" asp-route-appointmentId="@a.AppointmentId" class="mj-btn b btn-start"><i class="fas fa-play"></i>စတင်မည်</a>
+                                }
+                                else if (CanComplete(a, svc))
+                                {
+                                    <a asp-controller="TechnicianService" asp-action="Complete" asp-route-id="@svc!.ServiceId" class="mj-btn b btn-cost"><i class="fas fa-clipboard-check"></i>ကုန်ကျငွေ</a>
+                                }
+                                else if (CanPay(a, svc))
+                                {
+                                    if (svc!.PaymentStatus == "Paid" && paymentMap.TryGetValue(svc.ServiceId, out int pid))
                                     {
-                                        if (svc.Status == "Completed")
-                                        {
-                                            if (svc.PaymentStatus == "Paid" && paymentMap.TryGetValue(svc.ServiceId, out int paymentId))
-                                            {
-                                                <a asp-controller="Payment" asp-action="Invoice" asp-route-id="@paymentId"
-                                                   class="btn" style="background:#27ae60; color:#fff;">
-                                                    <i class="fas fa-receipt me-1"></i>Invoice
-                                                </a>
-                                            }
-                                            else
-                                            {
-                                                <a asp-controller="Payment" asp-action="Create" asp-route-serviceId="@svc.ServiceId"
-                                                   class="btn" style="background:#27ae60; color:#fff;">
-                                                    <i class="fas fa-money-bill me-1"></i>Pay
-                                                </a>
-                                            }
-                                        }
-                                        else if (svc.Status == "In Progress")
-                                        {
-                                            <a asp-controller="TechnicianService" asp-action="Complete" asp-route-id="@svc.ServiceId"
-                                               class="btn" style="background:#2980b9; color:#fff;">
-                                                <i class="fas fa-clipboard-check me-1"></i>Complete
-                                            </a>
-                                        }
-                                        else
-                                        {
-                                            <a asp-controller="AirConUnit" asp-action="Create" asp-route-serviceId="@svc.ServiceId"
-                                               class="btn" style="background:#2980b9; color:#fff;">
-                                                <i class="fas fa-play me-1"></i>Add AC
-                                            </a>
-                                        }
+                                        <a asp-controller="Payment" asp-action="Invoice" asp-route-id="@pid" class="mj-btn g"><i class="fas fa-receipt"></i>ပြေစာ</a>
                                     }
                                     else
                                     {
-                                        <a asp-controller="ServiceRequest" asp-action="Create" asp-route-appointmentId="@a.AppointmentId"
-                                           class="btn" style="background:#2980b9; color:#fff;">
-                                            <i class="fas fa-play me-1"></i>Start
-                                        </a>
+                                        <a asp-controller="Payment" asp-action="Create" asp-route-serviceId="@svc.ServiceId" class="mj-btn g"><i class="fas fa-money-bill"></i>ငွေချေ</a>
                                     }
                                 }
-                                else if (declined)
+                                else if (CanAddAc(a, svc))
                                 {
-                                    <span class="badge" style="background:#95a5a6;"><i class="fas fa-ban me-1"></i>Declined</span>
+                                    <a asp-controller="AirConUnit" asp-action="Create" asp-route-serviceId="@svc!.ServiceId" class="mj-btn b btn-addac"><i class="fas fa-play"></i>A/Cထည့်</a>
                                 }
                                 else
                                 {
-                                    <button type="button" class="btn" style="background:#27ae60; color:#fff;" data-bs-toggle="modal" data-bs-target="#acceptModal_@a.AppointmentId"><i class="fas fa-check me-1"></i>Accept</button>
-                                    <button type="button" class="btn" style="background:#dc3545; color:#fff;" data-bs-toggle="modal" data-bs-target="#declineModal_@a.AppointmentId"><i class="fas fa-times me-1"></i>Decline</button>
+                                    <span class="mj-btn d"><i class="fas fa-hourglass-half"></i>စောင့်ဆိုင်း</span>
                                 }
                             </div>
                         </div>
                     </div>
 
-                    <div class="modal fade" id="acceptModal_@a.AppointmentId" tabindex="-1" aria-hidden="true">
+                    <div class="modal fade" id="am_@a.AppointmentId" tabindex="-1" aria-hidden="true">
                         <div class="modal-dialog modal-dialog-centered modal-sm">
-                            <div class="modal-content border-0 shadow" style="border-radius:12px;">
+                            <div class="modal-content">
                                 <form asp-action="AcceptJob" asp-controller="Appointment" method="post" class="accept-form" data-appt="@a.AppointmentId">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="appointmentId" value="@a.AppointmentId" />
-                                    <div class="modal-header border-0 py-2" style="background:#eafaf1; border-radius:12px 12px 0 0;">
-                                        <h6 class="modal-title mb-0" style="color:#1e8449; font-size:.82rem;"><i class="fas fa-check-circle me-1"></i>Accept Job</h6>
-                                        <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="modal"></button>
+                                    <div class="modal-header" style="background:#f0fdf4">
+                                        <h6 class="modal-title" style="color:#15803d"><i class="fas fa-check-circle"></i>အလုပ်လက်ခံ</h6>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                     </div>
-                                    <div class="modal-body py-2">
-                                        <p class="mb-1 fw-semibold text-center" style="font-size:.8rem;">@(a.Customer?.Phone ?? "—")</p>
-                                        <small class="text-muted d-block mb-2 text-center" style="font-size:.7rem;">@a.ScheduledDate.ToString("dd MMM, hh:mm tt")</small>
-                                        <label class="form-label small fw-semibold mb-1" style="font-size:.72rem;">Who will do this job? <span class="text-muted fw-normal">(optional)</span></label>
-                                        <div class="assign-members">
+                                    <div class="modal-body">
+                                        <p class="mb-1 fw-bold text-center" style="font-size:.82rem">@(a.Customer?.Phone ?? "—")</p>
+                                        <small class="d-block mb-2 text-center text-muted" style="font-size:.7rem">@a.ScheduledDate.ToString("dd MMM, hh:mm tt")</small>
+                                        <label class="form-label fw-semibold mb-1" style="font-size:.72rem">Technician</label>
+                                        <div class="as-wrap">
                                             @foreach (var m in members)
                                             {
-                                                <label class="assign-member">
+                                                <label class="as-item">
                                                     <input type="checkbox" name="technicianIds" value="@m.TechnicianId" />
-                                                    <span class="am-box">
-                                                        <span class="am-av">@(string.IsNullOrEmpty(m.Name) ? "?" : m.Name.Substring(0, 1).ToUpper())</span>
-                                                        <span class="am-name">@m.Name</span>
+                                                    <span class="as-box">
+                                                        <span class="as-av">@(string.IsNullOrEmpty(m.Name) ? "?" : m.Name[..1].ToUpper())</span>
+                                                        <span class="as-nm">@m.Name</span>
                                                     </span>
                                                 </label>
                                             }
                                         </div>
                                     </div>
-                                    <div class="modal-footer border-0 py-2 justify-content-center">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" style="font-size:.7rem;" data-bs-dismiss="modal">Cancel</button>
-                                        <button type="submit" class="btn btn-sm" style="background:#27ae60; color:#fff; font-size:.7rem;"><i class="fas fa-check me-1"></i>Yes, Accept</button>
+                                    <div class="modal-footer justify-content-center">
+                                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">မလုပ်</button>
+                                        <button type="submit" class="btn" style="background:#22c55e;color:#fff"><i class="fas fa-check me-1"></i>လက်ခံ</button>
                                     </div>
                                 </form>
                             </div>
                         </div>
                     </div>
 
-                    <div class="modal fade" id="declineModal_@a.AppointmentId" tabindex="-1" aria-hidden="true">
+                    <div class="modal fade" id="dm_@a.AppointmentId" tabindex="-1" aria-hidden="true">
                         <div class="modal-dialog modal-dialog-centered modal-sm">
-                            <div class="modal-content border-0 shadow" style="border-radius:12px;">
+                            <div class="modal-content">
                                 <form asp-action="DeclineJob" asp-controller="Appointment" method="post" class="decline-form" data-appt="@a.AppointmentId">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="appointmentId" value="@a.AppointmentId" />
-                                    <div class="modal-header border-0 py-2" style="background:#fdeaea; border-radius:12px 12px 0 0;">
-                                        <h6 class="modal-title mb-0" style="color:#c0392b; font-size:.82rem;"><i class="fas fa-times-circle me-1"></i>Decline Job</h6>
-                                        <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="modal"></button>
+                                    <div class="modal-header" style="background:#fef2f2">
+                                        <h6 class="modal-title" style="color:#b91c1c"><i class="fas fa-times-circle"></i>အလုပ်ငြင်းပယ်</h6>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                     </div>
-                                    <div class="modal-body text-center py-2">
-                                        <p class="mb-1 fw-semibold" style="font-size:.8rem;">@(a.Customer?.Phone ?? "—")</p>
-                                        <small class="text-muted d-block mb-2" style="font-size:.7rem;">@a.ScheduledDate.ToString("dd MMM, hh:mm tt")</small>
-                                        <p class="small text-muted mb-0" style="font-size:.7rem;">Are you sure you want to decline this job?</p>
+                                    <div class="modal-body text-center">
+                                        <p class="mb-1 fw-bold" style="font-size:.82rem">@(a.Customer?.Phone ?? "—")</p>
+                                        <small class="d-block mb-2 text-muted" style="font-size:.7rem">@a.ScheduledDate.ToString("dd MMM, hh:mm tt")</small>
+                                        <p class="text-muted mb-0" style="font-size:.72rem">ဒီအလုပ်ကို ငြင်းပယ်မှာ သေချာပါသလား?</p>
                                     </div>
-                                    <div class="modal-footer border-0 py-2 justify-content-center">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" style="font-size:.7rem;" data-bs-dismiss="modal">Cancel</button>
-                                        <button type="submit" class="btn btn-sm" style="background:#dc3545; color:#fff; font-size:.7rem;"><i class="fas fa-times me-1"></i>Yes, Decline</button>
+                                    <div class="modal-footer justify-content-center">
+                                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">မလုပ်</button>
+                                        <button type="submit" class="btn" style="background:#ef4444;color:#fff"><i class="fas fa-times me-1"></i>ငြင်းပယ်</button>
                                     </div>
                                 </form>
                             </div>
                         </div>
                     </div>
-                </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="mj-list"><div class="mj-empty"><i class="fas fa-inbox"></i>ယနေ့ အလုပ်မရှိပါ</div></div>
+        }
+    </div>
+
+    <div class="mj-pane" id="pane_tomorrow">
+        <div class="mj-list">
+            @if (tomorrowJobs.Any())
+            {
+                foreach (var a in tomorrowJobs)
+                {
+                    <div class="mj-it">
+                        <div class="l">
+                            <div class="p"><i class="fas fa-phone"></i>@(a.Customer?.Phone ?? "—")</div>
+                            <div class="a"><i class="fas fa-map-marker-alt me-1"></i>@(string.IsNullOrWhiteSpace(a.Customer?.Address) ? "—" : a.Customer.Address)</div>
+                        </div>
+                        <span class="tm"><i class="fas fa-clock"></i>@a.ScheduledDate.ToString("hh:mm tt")</span>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="mj-empty"><i class="fas fa-inbox"></i>မနက်ဖြန် အလုပ်မရှိပါ</div>
             }
         </div>
-    }
-    else
-    {
-        <div class="mj-list"><div class="mj-empty"><i class="fas fa-inbox me-1"></i>No jobs today</div></div>
-    }
-
-    <div class="mj-section-title" style="color:#2980b9;">
-        <i class="fas fa-calendar-day"></i> Tomorrow
-        <span class="badge rounded-pill" style="background:#2980b9;">@tomorrowJobs.Count</span>
-    </div>
-    <div class="mj-list">
-        @if (tomorrowJobs.Any())
-        {
-            foreach (var a in tomorrowJobs)
-            {
-                <div class="mj-item">
-                    <div class="l">
-                        <div class="phone"><i class="fas fa-phone me-1" style="color:#2980b9;"></i>@(a.Customer?.Phone ?? "—")</div>
-                        <div class="addr"><i class="fas fa-map-marker-alt me-1"></i>@(string.IsNullOrWhiteSpace(a.Customer?.Address) ? "—" : a.Customer.Address)</div>
-                    </div>
-                    <span class="time"><i class="fas fa-clock me-1"></i>@a.ScheduledDate.ToString("hh:mm tt")</span>
-                </div>
-            }
-        }
-        else
-        {
-            <div class="mj-empty"><i class="fas fa-inbox me-1"></i>No jobs tomorrow</div>
-        }
-    </div>
-
-    <div class="mj-section-title" style="color:#95a5a6;">
-        <i class="fas fa-history"></i> Yesterday
-        <span class="badge rounded-pill" style="background:#95a5a6;">@yesterdayJobs.Count</span>
-    </div>
-    <div class="mj-list">
-        @if (yesterdayJobs.Any())
-        {
-            foreach (var a in yesterdayJobs)
-            {
-                <div class="mj-item">
-                    <div class="l">
-                        <div class="phone"><i class="fas fa-phone me-1" style="color:#95a5a6;"></i>@(a.Customer?.Phone ?? "—")</div>
-                        <div class="addr"><i class="fas fa-map-marker-alt me-1"></i>@(string.IsNullOrWhiteSpace(a.Customer?.Address) ? "—" : a.Customer.Address)</div>
-                    </div>
-                    <span class="time"><i class="fas fa-clock me-1"></i>@a.ScheduledDate.ToString("hh:mm tt")</span>
-                </div>
-            }
-        }
-        else
-        {
-            <div class="mj-empty"><i class="fas fa-inbox me-1"></i>No jobs yesterday</div>
-        }
     </div>
 </div>
 
 @section Scripts {
     <script>
-        document.querySelectorAll('.accept-form').forEach(function (form) {
-            form.addEventListener('submit', function (e) {
-                e.preventDefault();
-                var fd = new FormData(form);
-                fetch(form.action, { method: 'POST', body: fd, redirect: 'follow' })
-                    .then(function (res) {
-                        if (res.redirected) window.location.href = res.url;
-                        else location.reload();
-                    })
-                    .catch(function () { location.reload(); });
-            });
-        });
-
-        document.querySelectorAll('.decline-form').forEach(function (form) {
-            form.addEventListener('submit', function (e) {
-                e.preventDefault();
-                var fd = new FormData(form);
-                var apptId = form.dataset.appt;
-                fetch(form.action, { method: 'POST', body: fd })
-                    .then(function () {
-                        var modalEl = document.getElementById('declineModal_' + apptId);
-                        var modal = bootstrap.Modal.getInstance(modalEl);
-                        if (modal) modal.hide();
-                        var wrap = document.getElementById('jobWrap_' + apptId);
-                        if (wrap) {
-                            wrap.classList.add('is-declined');
-                            var actions = wrap.querySelector('.actions');
-                            if (actions) actions.innerHTML = '<span class="badge" style="background:#95a5a6;"><i class="fas fa-ban me-1"></i>Declined</span>';
-                        }
-                    });
-            });
-        });
+        document.querySelectorAll('.mj-daybtn').forEach(btn=>btn.addEventListener('click',()=>{
+            const day=btn.dataset.day;
+            document.querySelectorAll('.mj-daybtn').forEach(b=>b.classList.toggle('active',b===btn));
+            document.querySelectorAll('.mj-pane').forEach(p=>p.classList.toggle('show',p.id==='pane_'+day));
+        }));
+        document.querySelectorAll('.accept-form,.decline-form').forEach(f=>f.addEventListener('submit',async e=>{
+            e.preventDefault();
+            const res=await fetch(f.action,{method:'POST',body:new FormData(f),redirect:'follow'});
+            if(f.classList.contains('accept-form')){
+                res.redirected?location.href=res.url:location.reload();
+                return;
+            }
+            const id=f.dataset.appt,m=document.getElementById('dm_'+id),w=document.getElementById('jobWrap_'+id);
+            bootstrap.Modal.getInstance(m)?.hide();
+            if(w){w.classList.add('declined');w.querySelector('.mj-act').innerHTML='<span class="mj-btn d"><i class="fas fa-ban"></i>ငြင်းပယ်</span>';}
+        }));
     </script>
 }

@@ -3,10 +3,10 @@
     var steps = new[]
     {
         (Label: "Service စတင်မည်",       Ctrl: "ServiceRequest", Action: "Create",   RouteKey: "appointmentId"),
-        (Label: "AC အချက်အလက်ဖြည့်မည်", Ctrl: "AirConUnit",     Action: "Edit",   RouteKey: "serviceId"),
-        (Label: "ကုန်ကျစရိတ် တွက်မည်",   Ctrl: "TechnicianService", Action: "Complete", RouteKey: "id"),  
-        (Label: "Payment ပေးချေမှု",      Ctrl: "Payment",        Action: "Create",   RouteKey: "serviceId"),
-        (Label: "Invoice ထုတ်မည်",        Ctrl: "Payment",        Action: "Invoice", RouteKey: "serviceId")
+        (Label: "A/C အချက်အလက်", Ctrl: "AirConUnit",     Action: "Edit",   RouteKey: "serviceId"),
+        (Label: "ကုန်ကျငွေ",   Ctrl: "TechnicianService", Action: "Complete", RouteKey: "id"),  
+        (Label: "ငွေပေးချေမှု",      Ctrl: "Payment",        Action: "Create",   RouteKey: "serviceId"),
+        (Label: "ပြေစာ",        Ctrl: "Payment",        Action: "Invoice", RouteKey: "serviceId")
     };
     var current = Math.Clamp(Model, 1, steps.Length);
     var serviceId = ViewBag.ServiceId as int?;

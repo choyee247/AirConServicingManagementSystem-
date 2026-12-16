@@ -36,8 +36,8 @@ namespace AirConServicingManagementSystem.Controllers
             var currentRecord = records.Last();
             decimal currentChargeAmount = currentRecord.ServiceCharges?.Sum(x => x.Amount ?? 0m) ?? 0m;
             decimal currentExpenseAmount = currentRecord.ServiceExpenses?.Sum(x => x.Amount ?? 0m) ?? 0m;
-            decimal currentPartsAmount = currentRecord.ServiceParts?.Sum(x => x.Total ?? 0m) ?? 0m;
-            decimal currentServiceAmount = currentRecord.ServiceCost ?? 0m;
+            decimal currentPartsAmount = currentRecord.ServiceParts?.Sum(x => (x.Qty * x.UnitPrice) ?? 0m) ?? 0m;
+            decimal currentServiceAmount = currentPartsAmount + currentChargeAmount + currentExpenseAmount;
 
             decimal previousRemainingAmount = 0m;
             foreach (var record in records.Where(r => r.Id != currentRecord.Id))
@@ -169,44 +169,35 @@ namespace AirConServicingManagementSystem.Controllers
         public async Task<IActionResult> Invoice(int id)
         {
             var payment = await _context.Payments
-                .Include(x => x.ServiceRecord).ThenInclude(x => x.Customer)
-                .Include(x => x.ServiceRecord).ThenInclude(x => x.Technician)
-                .Include(x => x.ServiceRecord).ThenInclude(x => x.ServiceCharges)
-                .Include(x => x.ServiceRecord).ThenInclude(x => x.ServiceExpenses)
-                .Include(x => x.ServiceRecord).ThenInclude(x => x.ServiceParts)
-                .Include(x => x.ServiceRecord).ThenInclude(x => x.ServiceRecordUnits).ThenInclude(x => x.AirConUnit).ThenInclude(x => x.Brand)
-                .Include(x => x.ServiceRecord).ThenInclude(x => x.ServiceRecordUnits).ThenInclude(x => x.AirConUnit).ThenInclude(x => x.Model)
+                .Include(x => x.ServiceRecord).ThenInclude(r => r.ServiceRequest).ThenInclude(s => s.Customer)
+                .Include(x => x.ServiceRecord).ThenInclude(r => r.Technician)
+                .Include(x => x.ServiceRecord).ThenInclude(r => r.ServiceCharges)
+                .Include(x => x.ServiceRecord).ThenInclude(r => r.ServiceExpenses)
+                .Include(x => x.ServiceRecord).ThenInclude(r => r.ServiceParts)
+                .Include(x => x.ServiceRecord).ThenInclude(r => r.ServiceRecordUnits).ThenInclude(u => u.AirConUnit).ThenInclude(a => a.Brand)
+                .Include(x => x.ServiceRecord).ThenInclude(r => r.ServiceRecordUnits).ThenInclude(u => u.AirConUnit).ThenInclude(a => a.Model)
                 .FirstOrDefaultAsync(x => x.PaymentId == id && x.IsDeleted == false);
 
-            if (payment == null) return NotFound();
+            if (payment?.ServiceRecord == null) return NotFound();
 
             var currentRecord = payment.ServiceRecord;
-            if (currentRecord == null) return NotFound();
 
             var records = await _context.ServiceRecords
                 .Where(x => x.ServiceRequestId == currentRecord.ServiceRequestId && x.IsDeleted != true)
-                .Include(x => x.ServiceRecordUnits).ThenInclude(x => x.AirConUnit).ThenInclude(x => x.Brand)
-                .Include(x => x.ServiceRecordUnits).ThenInclude(x => x.AirConUnit).ThenInclude(x => x.Model)
+                .Include(x => x.ServiceRecordUnits).ThenInclude(u => u.AirConUnit).ThenInclude(a => a.Brand)
+                .Include(x => x.ServiceRecordUnits).ThenInclude(u => u.AirConUnit).ThenInclude(a => a.Model)
                 .Include(x => x.ServiceCharges)
                 .Include(x => x.ServiceExpenses)
                 .Include(x => x.ServiceParts)
                 .OrderBy(x => x.CreatedAt)
                 .ToListAsync();
 
-            decimal totalChargeAmount = 0m;
-            decimal totalExpenseAmount = 0m;
-            decimal totalPartsAmount = 0m;
+            decimal totalChargeAmount = records.Sum(r => r.ServiceCharges?.Sum(c => c.Amount ?? 0m) ?? 0m);
+            decimal totalExpenseAmount = records.Sum(r => r.ServiceExpenses?.Sum(e => e.Amount ?? 0m) ?? 0m);
+            decimal totalPartsAmount = records.Sum(r => r.ServiceParts?.Sum(p => p.Total ?? 0m) ?? 0m);
 
-            foreach (var record in records)
-            {
-                totalChargeAmount += record.ServiceCharges?.Sum(x => x.Amount ?? 0m) ?? 0m;
-                totalExpenseAmount += record.ServiceExpenses?.Sum(x => x.Amount ?? 0m) ?? 0m;
-                totalPartsAmount += record.ServiceParts?.Sum(x => x.UnitPrice ?? 0m) ?? 0m;
-            }
-
-            decimal totalServiceCost = records.Sum(x => x.ServiceCost ?? 0m);
+            decimal totalServiceCost = records.Sum(r => r.ServiceCost ?? 0m);
             decimal paidAmount = payment.PaidAmount ?? 0m;
-            decimal remainingAmount = Math.Max(totalServiceCost - paidAmount, 0m);
             decimal changeAmount = payment.ChangeAmount ?? 0m;
 
             var shopId = HttpContext.Session.GetInt32("ShopId");
@@ -222,7 +213,6 @@ namespace AirConServicingManagementSystem.Controllers
             ViewBag.PartsAmount = totalPartsAmount;
             ViewBag.TotalServiceCost = totalServiceCost;
             ViewBag.PaidAmount = paidAmount;
-           // ViewBag.RemainingAmount = remainingAmount;
             ViewBag.ChangeAmount = changeAmount;
             ViewBag.AllServiceRecords = records;
 
